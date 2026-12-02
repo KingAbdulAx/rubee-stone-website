@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+/*
+ * Two themes share one type system.
+ * - company: Rubee-Stone Voyages (ruby, maroon and gold from the agency logo)
+ * - retreat: Beyond the Sacred Days (approved retreat identity)
+ * Components use the semantic colours (bg, surface, ink, muted, primary, accent, line).
+ */
+
+:root,
+[data-theme="company"] {
+  --bg: #fffcf8;
+  --surface: #f6eee6;
+  --ink: #2a1a17;
+  --muted: #6e4b34;
+  --primary: #7d0810;
+  --primary-hover: #5e0b15;
+  --on-primary: #ffffff;
+  --accent: #bf8642;
+  --line: rgb(110 75 52 / 0.18);
+  --header-bg: rgb(255 252 248 / 0.92);
+  --footer-bg: #2a1a17;
+  --on-footer: #f6eee6;
+}
+
+[data-theme="retreat"] {
+  --bg: #faf4ec;
+  --surface: #eadbc8;
+  --ink: #2a1a17;
+  --muted: #6e4b34;
+  --primary: #5e0b15;
+  --primary-hover: #7d1d2b;
+  --on-primary: #faf4ec;
+  --accent: #bf8642;
+  --line: rgb(191 134 66 / 0.35);
+  --header-bg: rgb(250 244 236 / 0.92);
+  --footer-bg: #5e0b15;
+  --on-footer: #eadbc8;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-line: var(--line);
+  --color-header-bg: var(--header-bg);
+  --color-footer-bg: var(--footer-bg);
+  --color-on-footer: var(--on-footer);
+
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-glacial), "Glacial Indifference", "Helvetica Neue", Arial, sans-serif;
+  --font-script: var(--font-pinyon), "Pinyon Script", cursive;
+  --font-arabic: var(--font-amiri), "Amiri", serif;
+}
+
+@theme {
+  /* Fixed brand colours, for one-off use */
+  --color-ivory: #faf4ec;
+  --color-sand: #eadbc8;
+  --color-rose-sand: #d9b8a8;
+  --color-gold: #bf8642;
+  --color-gold-light: #e2c07f;
+  --color-gold-dark: #94652a;
+  --color-warm-brown: #6e4b34;
+  --color-burgundy: #7d1d2b;
+  --color-maroon: #5e0b15;
+  --color-ruby: #a30619;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.text-gold-gradient {
+  background: linear-gradient(100deg, #94652a 0%, #e2c07f 40%, #bf8642 65%, #94652a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
