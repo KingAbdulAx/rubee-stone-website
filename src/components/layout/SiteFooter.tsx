@@ -6,7 +6,7 @@ import { Container } from "./Container";
 
 export function SiteFooter({ brand, blurb }: { brand: ReactNode; blurb?: ReactNode }) {
   return (
-    <footer id="contact" className="mt-auto bg-footer-bg text-on-footer">
+    <footer className="mt-auto bg-footer-bg text-on-footer">
       <Container className="grid gap-12 py-16 md:grid-cols-[1.3fr_1fr_1fr]">
         <div className="space-y-5">
           {brand}
