@@ -1,0 +1,160 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
+import { getCurrentAdmin } from "@/lib/admin/auth";
+import { formatDateTime } from "@/lib/admin/format";
+import { allowedMoves, getRegistrationDetail, isRegistrationState, stateLabels } from "@/lib/admin/registrations";
+import { normaliseReference } from "@/lib/registration/service";
+import { StateBadge } from "@/components/admin/StateBadge";
+import { NoteForm, StateForm } from "@/components/admin/RegistrationForms";
+
+export const metadata: Metadata = { title: "Registration" };
+
+export default function RegistrationPage({ params }: PageProps<"/admin/registrations/[reference]">) {
+  return (
+    <Suspense fallback={<p className="text-muted">Loading…</p>}>
+      <RegistrationDetail params={params} />
+    </Suspense>
+  );
+}
+
+const umrahLabels = { first: "First Umrah", returning: "Has done Umrah before" } as const;
+
+async function RegistrationDetail({ params }: { params: PageProps<"/admin/registrations/[reference]">["params"] }) {
+  const admin = await getCurrentAdmin();
+  const reference = normaliseReference((await params).reference);
+  const detail = reference ? getRegistrationDetail(reference) : null;
+  if (!detail) notFound();
+  const { registration: r, history } = detail;
+  const isAdmin = admin.role === "admin";
+  const sensitiveHidden = <span className="text-muted">Hidden (admin accounts only)</span>;
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <Link href="/admin" className="text-sm text-primary underline underline-offset-4">
+          ← All registrations
+        </Link>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <h1 className="font-serif text-4xl text-primary">{r.fullName}</h1>
+          <StateBadge state={r.state} />
+        </div>
+        <p className="mt-1 font-mono text-sm text-muted">{r.reference}</p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="space-y-6">
+          <Card title="Contact">
+            <Row label="Phone">
+              <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`} className="text-primary underline underline-offset-4">
+                {r.phone}
+              </a>
+            </Row>
+            <Row label="Email">
+              <a href={`mailto:${r.email}`} className="text-primary underline underline-offset-4">
+                {r.email}
+              </a>
+            </Row>
+            <Row label="City">{r.city}</Row>
+            <Row label="Umrah">{umrahLabels[r.umrahExperience as keyof typeof umrahLabels] ?? r.umrahExperience}</Row>
+          </Card>
+
+          <Card title="Group">
+            <Row label="People">{r.partySize}</Row>
+            <Row label="Travelling with">{r.companions}</Row>
+            <Row label="Rooming">{r.roomingPreference}</Row>
+          </Card>
+
+          <Card title="Emergency contact">
+            <Row label="Name">{r.emergencyName}</Row>
+            <Row label="Relationship">{r.emergencyRelationship}</Row>
+            <Row label="Phone">{r.emergencyPhone}</Row>
+          </Card>
+
+          <Card title="Needs">
+            <Row label="Accessibility or health">{isAdmin ? r.accessibilityNeeds : r.accessibilityNeeds ? sensitiveHidden : null}</Row>
+            <Row label="Dietary">{isAdmin ? r.dietaryNeeds : r.dietaryNeeds ? sensitiveHidden : null}</Row>
+            <Row label="Consent to use">{r.healthConsent ? "Yes" : "No"}</Row>
+          </Card>
+
+          <Card title="Consents">
+            <Row label="Understands places">{r.consentInterest ? "Yes" : "No"}</Row>
+            <Row label="Privacy notice">{r.consentPrivacy ? "Agreed" : "No"}</Row>
+            <Row label="Future updates">{r.consentUpdates ? "Yes" : "No"}</Row>
+          </Card>
+
+          <Card title="Record">
+            <Row label="Registered">{formatDateTime(r.createdAt)}</Row>
+            <Row label="Last updated">{formatDateTime(r.updatedAt)}</Row>
+            <Row label="Payment due">{r.paymentDeadline ? formatDateTime(r.paymentDeadline) : null}</Row>
+            <Row label="Source">{r.source}</Row>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          {isAdmin && (
+            <Card title="Change state">
+              <StateForm
+                reference={r.reference}
+                options={allowedMoves[r.state].map((s) => ({ value: s, label: stateLabels[s] }))}
+              />
+            </Card>
+          )}
+          {isAdmin && (
+            <Card title="Add a note">
+              <NoteForm reference={r.reference} />
+            </Card>
+          )}
+          <Card title="History">
+            <ol className="space-y-4">
+              {history.map((h) => (
+                <li key={h.id} className="border-l-2 border-line pl-3 text-sm">
+                  <div className="font-semibold">{historyLabel(h.action)}</div>
+                  {h.detail && <div className="whitespace-pre-wrap break-words">{historyDetail(h.action, h.detail)}</div>}
+                  <div className="text-xs text-muted">
+                    {formatDateTime(h.createdAt)} · {h.actor}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function historyDetail(action: string, detail: string) {
+  const state = action === "registered" ? detail.replace(/^state=/, "") : null;
+  return state && isRegistrationState(state) ? `As: ${stateLabels[state]}` : detail;
+}
+
+function historyLabel(action: string) {
+  return (
+    {
+      registered: "Registered",
+      state_changed: "State changed",
+      note: "Note",
+      payment_deadline_passed: "Payment deadline passed",
+    }[action] ?? action
+  );
+}
+
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-line bg-white p-5">
+      <h2 className="eyebrow mb-4 text-muted">{title}</h2>
+      <div className="space-y-3">{children}</div>
+    </section>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-1 text-sm sm:grid-cols-[180px_1fr]">
+      <div className="text-muted">{label}</div>
+      <div className="whitespace-pre-wrap break-words">{children || <span className="text-muted">—</span>}</div>
+    </div>
+  );
+}

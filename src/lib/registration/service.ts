@@ -25,7 +25,7 @@ function capacity() {
   return Number.isInteger(fromEnv) && fromEnv > 0 ? fromEnv : retreat.capacity;
 }
 
-function paymentWindowDays() {
+export function paymentWindowDays() {
   const n = Number(process.env.PAYMENT_WINDOW_DAYS);
   return Number.isFinite(n) && n > 0 ? n : 7;
 }
