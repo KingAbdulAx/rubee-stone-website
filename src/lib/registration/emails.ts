@@ -3,10 +3,8 @@ import { contact, whatsappLink } from "@/content/site";
 import { retreat } from "@/content/retreat";
 import type { Registration } from "@/lib/db/schema";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
+import { siteUrl } from "@/lib/payments/config";
 
-function siteUrl() {
-  return (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
-}
 
 export function statusUrl(reference: string) {
   return `${siteUrl()}/beyond-the-sacred-days/register/${reference}`;
@@ -26,7 +24,7 @@ export async function sendRegistrationReceived(r: Registration) {
   const next = waitlisted
     ? "All places are currently taken, so you are on the waiting list. If a place opens up, we will contact you straight away."
     : r.state === "pending_payment"
-      ? "Your place is held until your payment deadline. Payment details are on your registration page."
+      ? `Your place is held until ${r.paymentDeadline ? r.paymentDeadline.toLocaleDateString("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "long", year: "numeric" }) : "your payment deadline"}. You can pay by card or bank transfer from your registration page.`
       : "Thank you for registering your interest. Our team will contact you on WhatsApp or by phone with the next steps, including payment details once the package is confirmed.";
 
   const html = emailLayout(
@@ -63,4 +61,102 @@ export async function sendTeamNotice(r: Registration) {
   );
   const text = `New registration ${r.reference}: ${r.fullName} (${r.partySize}). Phone ${r.phone}, email ${r.email}, status ${r.state}.`;
   return sendEmail({ to: to.split(",").map((s) => s.trim()), subject: `New registration · ${r.reference}`, html, text });
+}
+
+/* ---------- Payments ---------- */
+
+const p = (html: string) => `<p style="font-size:16px;line-height:1.6">${html}</p>`;
+const button = (href: string, label: string) =>
+  `<p style="margin:24px 0"><a href="${href}" style="background:#5e0b15;color:#faf4ec;padding:12px 22px;border-radius:999px;text-decoration:none;font-size:14px;letter-spacing:1px">${label}</a></p>`;
+
+function lagosDate(d: Date) {
+  return d.toLocaleDateString("en-GB", { timeZone: "Africa/Lagos", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
+/** Sent when a payment is recorded (Paystack or a transfer the team confirmed). */
+export async function sendPaymentReceived(
+  r: Registration,
+  amounts: { paidNow: string; paidTotal: string; balance: string | null },
+) {
+  const link = statusUrl(r.reference);
+  const confirmed = r.state === "confirmed";
+  const title = confirmed ? "Your place is confirmed" : "We’ve received your payment";
+  const lines = [
+    `We’ve received your payment of <strong>${amounts.paidNow}</strong>. Jazakallahu khairan.`,
+    confirmed
+      ? "Alhamdulillah, your place on the retreat is confirmed. We will be in touch with preparation details."
+      : "Our team will be in touch about your place shortly.",
+    amounts.balance ? `Paid so far: ${amounts.paidTotal}. Balance to pay: <strong>${amounts.balance}</strong>. You can pay it from your registration page.` : "",
+  ].filter(Boolean);
+
+  const html = emailLayout(
+    title,
+    `${p(`Assalamu alaikum ${escapeHtml(firstName(r.fullName))},`)}
+${lines.map(p).join("\n")}
+${p(`Your reference: <strong style="letter-spacing:1px">${r.reference}</strong>`)}
+${button(link, "View your registration")}
+<p style="font-size:15px;line-height:1.6;color:#6e4b34">${retreat.name} · ${retreat.dates} · ${retreat.cities}</p>`,
+  );
+  const text = `Assalamu alaikum ${firstName(r.fullName)},
+
+${lines.map((l) => l.replace(/<[^>]+>/g, "")).join("\n\n")}
+
+Your reference: ${r.reference}
+View your registration: ${link}`;
+  return sendEmail({ to: r.email, subject: `${title} · ${r.reference}`, html, text, replyTo: contact.email });
+}
+
+/** Reminder a day or two before the payment deadline. */
+export async function sendPaymentReminder(r: Registration, amountDue: string) {
+  if (!r.paymentDeadline) return { ok: false, skipped: true } as const;
+  const link = statusUrl(r.reference);
+  const deadline = lagosDate(r.paymentDeadline);
+  const wa = whatsappLink(`Assalamu alaikum. My registration reference is ${r.reference}. I have a question about payment.`);
+  const html = emailLayout(
+    "A reminder about your payment",
+    `${p(`Assalamu alaikum ${escapeHtml(firstName(r.fullName))},`)}
+${p(`Your place on ${retreat.name} is held until <strong>${deadline}</strong>. To keep it, please pay <strong>${amountDue}</strong> by then, by card or bank transfer.`)}
+${button(link, "Pay now")}
+${p(`If you have already paid by transfer, please tell us on your registration page or on <a href="${wa}" style="color:#5e0b15">WhatsApp</a> so we can match it.`)}
+${p(`Your reference: <strong>${r.reference}</strong>`)}`,
+  );
+  const text = `Assalamu alaikum ${firstName(r.fullName)},
+
+Your place on ${retreat.name} is held until ${deadline}. To keep it, please pay ${amountDue} by then, by card or bank transfer: ${link}
+
+If you have already paid by transfer, tell us on your registration page or on WhatsApp so we can match it.
+Your reference: ${r.reference}`;
+  return sendEmail({ to: r.email, subject: `Payment reminder · ${r.reference}`, html, text, replyTo: contact.email });
+}
+
+/** Short notice to the team about money in. `attention` is set when they need to act. */
+export async function sendTeamPaymentNotice(subject: string, lines: string[], attention?: string | null) {
+  const to = process.env.NOTIFY_EMAIL;
+  if (!to) return { ok: false, skipped: true } as const;
+  const all = attention ? [`<strong>Needs your attention:</strong> ${escapeHtml(attention)}`, ...lines.map(escapeHtml)] : lines.map(escapeHtml);
+  const html = emailLayout(subject, `${all.map((l) => `<p style="font-size:15px;line-height:1.6">${l}</p>`).join("\n")}
+<p style="font-size:14px;color:#6e4b34">Details are in the admin dashboard.</p>`);
+  const text = [attention ? `Needs your attention: ${attention}` : "", ...lines].filter(Boolean).join("\n");
+  return sendEmail({ to: to.split(",").map((s) => s.trim()), subject: attention ? `Action needed · ${subject}` : subject, html, text });
+}
+
+/** Sent when the team moves a registration to "awaiting payment" (e.g. from interest or the waiting list). */
+export async function sendPaymentRequest(r: Registration, amountDue: string) {
+  if (!r.paymentDeadline) return { ok: false, skipped: true } as const;
+  const link = statusUrl(r.reference);
+  const deadline = lagosDate(r.paymentDeadline);
+  const html = emailLayout(
+    "Your place is ready to secure",
+    `${p(`Assalamu alaikum ${escapeHtml(firstName(r.fullName))},`)}
+${p(`A place on ${retreat.name} is now held for you until <strong>${deadline}</strong>. To secure it, please pay <strong>${amountDue}</strong> by then, by card or bank transfer.`)}
+${button(link, "Pay and secure your place")}
+${p(`Your reference: <strong>${r.reference}</strong>. Please use it as the narration if you pay by transfer.`)}
+<p style="font-size:15px;line-height:1.6;color:#6e4b34">${retreat.name} · ${retreat.dates} · ${retreat.cities}</p>`,
+  );
+  const text = `Assalamu alaikum ${firstName(r.fullName)},
+
+A place on ${retreat.name} is now held for you until ${deadline}. To secure it, please pay ${amountDue} by then, by card or bank transfer: ${link}
+
+Your reference: ${r.reference}. Please use it as the narration if you pay by transfer.`;
+  return sendEmail({ to: r.email, subject: `Secure your place · ${r.reference}`, html, text, replyTo: contact.email });
 }

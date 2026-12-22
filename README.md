@@ -52,6 +52,27 @@ The password is typed at a hidden prompt (at least 12 characters).
 
 Sign-ins, failed sign-ins, exports, state changes and notes are all recorded in the database's audit log. Sessions last 12 hours.
 
+## Payments
+
+The site starts in **interest mode**: people register and the team contacts them. To take payments:
+
+1. Set `RETREAT_PRICE_NGN` (and `RETREAT_DEPOSIT_NGN` if a deposit secures a place).
+2. Add the bank details (`BANK_NAME`, `BANK_ACCOUNT_NAME`, `BANK_ACCOUNT_NUMBER`) and/or `PAYSTACK_SECRET_KEY`.
+3. In Paystack, set the webhook URL to `<SITE_URL>/api/paystack/webhook`.
+4. Set `REGISTRATION_MODE=payments` and restart.
+
+The admin **Payments** page shows a checklist of these settings.
+
+**How it works**
+
+- A new registration holds its places until its payment deadline (`PAYMENT_WINDOW_DAYS`). Once the places are full, new registrations go on the waiting list. When a deadline passes without payment, the places are released.
+- The registration page shows the amount, the deadline, a card button (Paystack) and the bank details with the reference to use as the narration.
+- **Card:** Paystack tells the site when a payment succeeds (webhook). The site checks every payment with Paystack before recording it, so a payment can't be faked from the browser. No card details touch this site.
+- **Transfer:** the registrant can say "I've made the transfer"; it appears under *Transfers to check*. An admin confirms it (correcting the amount if needed) or marks it not received. Admins can also record a transfer straight from the bank statement, with or without a reference. Money that can't be tied to a registration yet is kept as *unmatched* until someone matches it.
+- When the amount paid reaches the deposit (or the full price), the place is confirmed and the registrant is emailed. If there's no place left for someone who pays (for example from the waiting list), the team is told to decide instead.
+- To move interest registrations into payment, open each one and change its state to *Awaiting payment*: a new deadline is set and the payment details are emailed.
+- Payment reminders: schedule `POST /api/cron/payment-reminders` hourly with the `CRON_SECRET` (set up with the deployment). Each registration gets one reminder `PAYMENT_REMINDER_HOURS` before its deadline.
+
 ## Where things are
 
 | Path | What it holds |
@@ -62,6 +83,7 @@ Sign-ins, failed sign-ins, exports, state changes and notes are all recorded in 
 | `src/app/beyond-the-sacred-days/` | Retreat page, registration form and status pages |
 | `src/lib/registration/` | Form rules, saving registrations, places and waitlist, emails |
 | `src/app/admin/`, `src/lib/admin/` | Admin dashboard, sign-in and sessions, CSV export |
+| `src/lib/payments/`, `src/app/api/` | Payments: amounts, Paystack, transfers, the webhook and reminders |
 | `scripts/admin.mjs` | Command for managing admin accounts |
 | `src/lib/db/` | Database tables and connection |
 | `src/app/globals.css` | Colours for the company and retreat themes |

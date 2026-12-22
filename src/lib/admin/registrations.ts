@@ -25,9 +25,8 @@ export const allowedMoves: Record<RegistrationState, RegistrationState[]> = {
   cancelled: ["received"],
 };
 
-/** States that hold places (pending only while inside its deadline). */
-const holdsPlaces = (r: Pick<Registration, "state" | "paymentDeadline">, now: Date) =>
-  r.state === "confirmed" || (r.state === "pending_payment" && !!r.paymentDeadline && r.paymentDeadline > now);
+/** States that hold places (see placesRemaining). */
+const holdsPlaces = (r: Pick<Registration, "state">) => r.state === "confirmed" || r.state === "pending_payment";
 
 export function isRegistrationState(v: unknown): v is RegistrationState {
   return typeof v === "string" && (registrationStates as readonly string[]).includes(v);
@@ -135,8 +134,8 @@ export function changeState(
 
     const now = new Date();
     const willHold = to === "confirmed" || to === "pending_payment";
-    if (willHold && !holdsPlaces(r, now) && !opts.allowOverCapacity) {
-      const left = placesRemaining(now);
+    if (willHold && !holdsPlaces(r) && !opts.allowOverCapacity) {
+      const left = placesRemaining();
       if (left < r.partySize) {
         return {
           ok: false,

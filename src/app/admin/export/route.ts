@@ -2,6 +2,7 @@ import { readSession } from "@/lib/admin/session";
 import { exportRows, isRegistrationState, logAdminEvent, stateLabels } from "@/lib/admin/registrations";
 import { formatDateTime } from "@/lib/admin/format";
 import type { Registration } from "@/lib/db/schema";
+import { paidKobo } from "@/lib/payments/service";
 
 /** Quotes a CSV cell and stops spreadsheet apps from running it as a formula. */
 function cell(value: unknown) {
@@ -27,6 +28,7 @@ const columns: [string, (r: Registration) => unknown][] = [
   ["Emergency relationship", (r) => r.emergencyRelationship],
   ["Emergency phone", (r) => r.emergencyPhone],
   ["Payment due", (r) => formatDateTime(r.paymentDeadline)],
+  ["Paid (NGN)", (r) => paidKobo(r.id) / 100],
   ["Updates consent", (r) => yesNo(r.consentUpdates)],
   ["Registered (WAT)", (r) => formatDateTime(r.createdAt)],
 ];

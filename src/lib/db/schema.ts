@@ -101,3 +101,45 @@ export const adminSessions = sqliteTable(
 );
 
 export type AdminUser = typeof adminUsers.$inferSelect;
+
+export const paymentMethods = ["paystack", "transfer"] as const;
+export const paymentStatuses = [
+  "initialized", // Paystack checkout started, not paid yet
+  "claimed", // the registrant says they made a transfer; the team checks it
+  "success", // money received (Paystack verified, or a transfer the team confirmed)
+  "failed", // Paystack reported failure
+  "rejected", // a claimed transfer the team could not find
+  "unmatched", // a transfer received that isn't tied to a registration yet
+] as const;
+export type PaymentStatus = (typeof paymentStatuses)[number];
+
+export const payments = sqliteTable(
+  "payments",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    registrationId: integer("registration_id").references(() => registrations.id),
+    method: text("method", { enum: paymentMethods }).notNull(),
+    status: text("status", { enum: paymentStatuses }).notNull(),
+    /** Amount in kobo (₦1 = 100 kobo). */
+    amountKobo: integer("amount_kobo").notNull(),
+    currency: text("currency").notNull().default("NGN"),
+    /** Paystack transaction reference (unique). Null for transfers. */
+    providerReference: text("provider_reference").unique(),
+    payerName: text("payer_name"),
+    /** For transfers: the narration or bank reference as seen on the statement. */
+    narration: text("narration"),
+    paidAt: integer("paid_at", { mode: "timestamp_ms" }),
+    /** Paystack's verification response, kept for reconciliation. Never contains card numbers. */
+    raw: text("raw"),
+    recordedBy: text("recorded_by"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [index("payments_registration_idx").on(t.registrationId), index("payments_status_idx").on(t.status)],
+);
+
+export type Payment = typeof payments.$inferSelect;

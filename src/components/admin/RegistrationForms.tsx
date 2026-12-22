@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { saveNote, updateState } from "@/app/admin/actions";
 import { field, label, primaryButton } from "./styles";
 
-function Message({ state }: { state: { error?: string; ok?: string } | undefined }) {
+export function Message({ state }: { state: { error?: string; ok?: string } | undefined }) {
   if (state?.error)
     return (
       <p role="alert" className="text-sm text-ruby">

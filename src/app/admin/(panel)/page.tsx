@@ -11,7 +11,8 @@ import {
   stateLabels,
 } from "@/lib/admin/registrations";
 import { registrationStates } from "@/lib/db/schema";
-import { retreatFlags } from "@/content/retreat";
+import { formatNaira, pricing, registrationMode } from "@/lib/payments/config";
+import { claimsToCheck, unmatchedPayments } from "@/lib/payments/service";
 import { field, primaryButton, secondaryButton } from "@/components/admin/styles";
 import { StateBadge } from "@/components/admin/StateBadge";
 
@@ -50,6 +51,9 @@ async function Registrations({ searchParams }: { searchParams: PageProps<"/admin
   };
 
   const people = summary.byState.confirmed.people;
+  const mode = registrationMode();
+  const { price } = pricing();
+  const toCheck = claimsToCheck().length + unmatchedPayments().length;
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -57,10 +61,20 @@ async function Registrations({ searchParams }: { searchParams: PageProps<"/admin
           <p className="eyebrow text-muted">Beyond the Sacred Days</p>
           <h1 className="font-serif text-4xl text-primary">Registrations</h1>
         </div>
-        <p className="text-sm text-muted">
-          Mode: {retreatFlags.registrationMode === "interest" ? "interest only (no payments yet)" : "payments"}
-        </p>
+        <div className="text-right text-sm text-muted">
+          <p>Mode: {mode === "interest" ? "interest only (no payments yet)" : "payments"}</p>
+          {mode === "payments" && <p>Price: {price ? `${formatNaira(price * 100)} per person` : "not set"}</p>}
+          <Link href="/admin/payments" className="font-semibold text-primary underline underline-offset-4">
+            Payments
+          </Link>
+        </div>
       </div>
+
+      {toCheck > 0 && (
+        <Link href="/admin/payments" className="block rounded-2xl border border-gold bg-gold-light/30 px-5 py-4 text-sm text-ink hover:border-primary">
+          <strong>{toCheck} payment{toCheck === 1 ? "" : "s"} to check</strong> (transfers people told us about, or money not yet tied to a registration). Open Payments →
+        </Link>
+      )}
 
       <section aria-label="Summary" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Registrations" value={summary.total} />

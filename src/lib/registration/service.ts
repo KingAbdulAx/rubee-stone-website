@@ -2,8 +2,9 @@ import "server-only";
 import crypto from "node:crypto";
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { auditLog, registrations, type Registration, type RegistrationState } from "@/lib/db/schema";
-import { retreat, retreatFlags } from "@/content/retreat";
+import { auditLog, payments, registrations, type Registration, type RegistrationState } from "@/lib/db/schema";
+import { retreat } from "@/content/retreat";
+import { registrationMode } from "@/lib/payments/config";
 import type { RegistrationData } from "./validation";
 
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // no 0/O, 1/I/L
@@ -31,17 +32,16 @@ export function paymentWindowDays() {
 }
 
 /**
- * Places are held by confirmed registrations and by pending ones still inside their payment deadline.
+ * Places are held by confirmed and pending registrations. A pending place is released only when
+ * expireOverduePayments() marks it failed, so the count never drops below what has been promised.
  * Each registration holds `party_size` places.
  */
-export function placesRemaining(now = new Date()) {
+export function placesRemaining() {
   const db = getDb();
   const row = db
     .select({ taken: sql<number>`coalesce(sum(${registrations.partySize}), 0)` })
     .from(registrations)
-    .where(
-      sql`${registrations.state} = 'confirmed' or (${registrations.state} = 'pending_payment' and ${registrations.paymentDeadline} > ${now.getTime()})`,
-    )
+    .where(inArray(registrations.state, ["confirmed", "pending_payment"]))
     .get();
   return Math.max(0, capacity() - Number(row?.taken ?? 0));
 }
@@ -49,11 +49,12 @@ export function placesRemaining(now = new Date()) {
 /** Creates a registration. In interest mode it is `received`; in payments mode it holds places or joins the waitlist. */
 export function createRegistration(data: RegistrationData): Registration {
   const db = getDb();
+  expireOverduePayments();
   return db.transaction((tx) => {
     let state: RegistrationState = "received";
     let paymentDeadline: Date | null = null;
 
-    if (retreatFlags.registrationMode === "payments") {
+    if (registrationMode() === "payments") {
       if (placesRemaining() >= data.partySize) {
         state = "pending_payment";
         paymentDeadline = new Date(Date.now() + paymentWindowDays() * 24 * 60 * 60 * 1000);
@@ -110,15 +111,24 @@ export function getRegistrationByReference(reference: string): Registration | un
   return getDb().select().from(registrations).where(eq(registrations.reference, reference)).get();
 }
 
-/** Marks pending registrations past their deadline as failed, releasing their places. */
+/**
+ * Marks pending registrations past their deadline as failed, releasing their places.
+ * A registration with a transfer waiting to be checked is left alone: the team decides.
+ */
 export function expireOverduePayments(now = new Date()) {
   const db = getDb();
   const overdue = db
     .select({ id: registrations.id })
     .from(registrations)
-    .where(and(eq(registrations.state, "pending_payment"), gt(sql`${now.getTime()}`, registrations.paymentDeadline)))
+    .where(
+      and(
+        eq(registrations.state, "pending_payment"),
+        gt(sql`${now.getTime()}`, registrations.paymentDeadline),
+        sql`not exists (select 1 from ${payments} where ${payments.registrationId} = ${registrations.id} and ${payments.status} = 'claimed')`,
+      ),
+    )
     .all();
-  if (!overdue.length) return 0;
+  if (!overdue.length) return [];
   const ids = overdue.map((r) => r.id);
   db.update(registrations)
     .set({ state: "failed", updatedAt: now })
@@ -127,5 +137,5 @@ export function expireOverduePayments(now = new Date()) {
   for (const id of ids) {
     db.insert(auditLog).values({ registrationId: id, actor: "system", action: "payment_deadline_passed" }).run();
   }
-  return ids.length;
+  return ids;
 }

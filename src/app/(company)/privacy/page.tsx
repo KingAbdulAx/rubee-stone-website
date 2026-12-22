@@ -36,7 +36,11 @@ export default function PrivacyPage() {
               </li>
               <li>your choices about updates, and the date and time you registered.</li>
             </ul>
-            <p>We do not collect or store card details. When payments open, card payments are handled by a licensed payment provider.</p>
+            <p>
+              When you pay, we keep a record of the payment: the amount, date, method and reference, and for a bank
+              transfer the name on the paying account. Card payments are made on Paystack, a licensed payment
+              provider; we never see or store your card details.
+            </p>
           </Part>
 
           <Part title="Why we use it">
@@ -56,7 +60,8 @@ export default function PrivacyPage() {
             <p>
               Only the Rubee-Stone Voyages team who arrange your trip, and the retreat facilitator where it is needed to
               care for you. When we book your travel, we share the details needed for that with airlines, hotels,
-              visa and transport providers. We also use trusted service providers to host this website and send emails;
+              visa and transport providers. We also use trusted service providers to host this website, send emails
+              and take card payments (Paystack);
               they may only use your information to provide that service. We never sell your information.
             </p>
           </Part>
