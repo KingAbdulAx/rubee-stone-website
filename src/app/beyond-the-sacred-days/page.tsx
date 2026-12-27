@@ -8,9 +8,11 @@ import { contact, routes, whatsappLink } from "@/content/site";
 import {
   about,
   experience,
+  facilitator,
   faqs,
   itinerary,
   retreat,
+  retreatFlags,
   whatsappRegisterMessage,
   whyChoose,
 } from "@/content/retreat";
@@ -23,6 +25,7 @@ export default function RetreatPage() {
       <Hero />
       <About />
       <WhyChoose />
+      {retreatFlags.showFacilitator && <Facilitator />}
       <Experience />
       <Itinerary />
       <Faqs />
@@ -102,6 +105,33 @@ function WhyChoose() {
           ))}
         </ul>
         <p className="mt-16 text-center font-script text-4xl text-gold-light sm:text-5xl">{whyChoose.closing}</p>
+      </Container>
+    </section>
+  );
+}
+
+function Facilitator() {
+  return (
+    <section id="facilitator" className="bg-surface py-20 sm:py-28">
+      <Container className="grid items-center gap-12 md:grid-cols-[minmax(0,380px)_1fr] lg:gap-20">
+        <Image
+          src={facilitator.image.src}
+          alt={facilitator.image.alt}
+          width={facilitator.image.width}
+          height={facilitator.image.height}
+          sizes="(min-width: 768px) 380px, 90vw"
+          className="mx-auto h-auto w-full max-w-[380px] rounded-t-[999px] rounded-b-3xl"
+        />
+        <div>
+          <SectionHeading eyebrow={facilitator.eyebrow} title={facilitator.name} />
+          <p className="mt-3 font-serif text-2xl italic text-muted">Also known as {facilitator.alsoKnownAs}</p>
+          <p className="mt-6 text-lg font-medium text-primary">{facilitator.roles}</p>
+          <div className="mt-5 space-y-5 text-lg leading-relaxed text-ink/90">
+            {facilitator.paragraphs.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </div>
+        </div>
       </Container>
     </section>
   );

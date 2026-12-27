@@ -24,7 +24,7 @@ export const retreatNav = [
 
 /** Flags for details that must not be published until the client confirms them. */
 export const retreatFlags = {
-  showFacilitator: false,
+  showFacilitator: true,
   showHotels: false,
   showInclusions: false,
   showPrice: false,
@@ -62,6 +62,24 @@ export const whyChoose = {
     { title: "Support from our team", text: "Help and guidance from the Rubee-Stone Voyages team throughout." },
   ],
   closing: "Sisterhood, from the first day to the last.",
+} as const;
+
+export const facilitator = {
+  eyebrow: "Meet our facilitator",
+  name: "Fatimah Maitambari",
+  alsoKnownAs: "Umm Bunny",
+  roles: "Mother, student, home educator and community builder",
+  image: {
+    src: "/people/fatimah-maitambari.jpg",
+    alt: "Illustration of Fatimah Maitambari in a black niqab and rose abaya, reading in a library",
+    width: 816,
+    height: 1020,
+  },
+  paragraphs: [
+    "She is currently pursuing a second bachelor’s degree in Islamic Sciences at KIU, while studying Arabic Language in Cairo, Egypt.",
+    "She founded and leads Maktabah, a growing community supporting Muslim women in their spiritual growth through knowledge-based programmes and events. She is also the co-founder of Faithful Roots, a tarbiyah and homeschooling community for Muslim mothers.",
+    "Through her communities and her work @roadtoihsan, she hopes to inspire and encourage more Muslim women to strive, nurture and live with ihsan.",
+  ],
 } as const;
 
 export const experience = {
