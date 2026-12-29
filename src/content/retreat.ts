@@ -1,67 +1,47 @@
 /**
- * Content for the Beyond the Sacred Days retreat page.
- * Copy source: client's design content document.
- * Anything not yet confirmed by the client sits behind a flag in `retreatFlags` and stays hidden.
+ * Content for the Beyond the Sacred Days retreat pages.
+ * Copy source: the client's website copy document. Prices live in ./pricing.ts.
  */
+import { balanceDueDate, earlyBirdDate, earlyBirdSaving, naira, pricing } from "./pricing";
 
 export const retreat = {
   name: "Beyond the Sacred Days",
-  type: "A Ladies’ Only Umrah Retreat",
+  type: "A Ladies-Only Umrah Retreat",
   dates: "16–30 March 2027",
   cities: "Madinah & Makkah",
-  nights: { madinah: 7, makkah: 7 },
-  capacity: 30,
-  summary:
-    "A women-centred Umrah retreat designed to nurture spirituality, deepen your connection with Allah, and help you carry the habits of worship and reflection beyond Ramadan and into everyday life.",
+  duration: "13 nights",
+  capacity: 25,
+  summary: "A ladies-only Umrah retreat designed around worship, learning, reflection and sisterhood.",
 } as const;
+
+/**
+ * "interest": registrations without payment; "payments": Paystack and bank transfer.
+ * The server's REGISTRATION_MODE setting overrides this.
+ */
+export const defaultRegistrationMode = "interest" as "interest" | "payments";
 
 export const retreatNav = [
-  { label: "About", href: "/beyond-the-sacred-days#about" },
   { label: "Experience", href: "/beyond-the-sacred-days#experience" },
   { label: "Itinerary", href: "/beyond-the-sacred-days#itinerary" },
+  { label: "Price", href: "/beyond-the-sacred-days#price" },
   { label: "FAQs", href: "/beyond-the-sacred-days#faqs" },
 ] as const;
-
-/** Flags for details that must not be published until the client confirms them. */
-export const retreatFlags = {
-  showFacilitator: true,
-  showHotels: false,
-  showInclusions: false,
-  showPrice: false,
-  /** "interest": registrations without payment; "payments": Paystack and bank transfer. */
-  registrationMode: "interest" as "interest" | "payments",
-} as const;
 
 export const whatsappRegisterMessage =
   "Assalamu alaikum. I would like to register for Beyond the Sacred Days, the ladies’ Umrah retreat (16–30 March 2027).";
 
-export const about = {
-  eyebrow: "The retreat",
-  title: "Carry the sweetness of the sacred days home with you",
-  paragraphs: [
-    "Ramadan and the holy cities can bring us closer to Allah than we have felt in a long time. Beyond the Sacred Days is a facilitated Umrah for women, designed so that closeness does not end when the journey does.",
-    "Over fourteen nights in Madinah and Makkah, you will learn, reflect and worship alongside a small group of sisters, with time protected for your own ibadah and a journal to help you hold on to what you find.",
-  ],
-  facts: [
-    { label: "Dates", value: "16–30 March 2027" },
-    { label: "Madinah", value: "7 nights" },
-    { label: "Makkah", value: "7 nights" },
-    { label: "Group", value: "Women 18+, 25–30 sisters" },
-  ],
+export const hero = {
+  question: "What if the end of Ramadan was not the end of your spiritual renewal?",
+  invitation: "Beyond the Sacred Days is an invitation to carry that connection forward.",
 } as const;
 
-export const whyChoose = {
-  eyebrow: "Why travel with us",
-  title: "Guided, gentle and unhurried",
-  items: [
-    { title: "Step-by-step guided Umrah", text: "A female facilitator guides you through the process before you arrive and during the rites themselves." },
-    { title: "Rawdah bookings", text: "Visits to the Rawdah arranged for the group." },
-    { title: "Protected personal time", text: "Time for your own ibadah is kept free in the programme." },
-    { title: "Daily halaqahs", text: "Learning sessions with a qualified facilitator, optional but highly recommended." },
-    { title: "Ziyarah with sisters", text: "Guided visits and tours of historic sites, together with a group of sisters." },
-    { title: "Support from our team", text: "Help and guidance from the Rubee-Stone Voyages team throughout." },
+export const intro = {
+  paragraphs: [
+    "Ramadan leaves us with moments we wish we could hold on to: the stillness of prayer, the discipline of worship, the intimacy of du’a and the renewed awareness of our relationship with Allah.",
+    "But what happens when the month ends and everyday life begins again?",
+    "Join us for a thoughtfully curated Umrah retreat through Madinah and Makkah, created for women seeking more than the journey itself. Through guided worship, halaqahs, reflection, meaningful experiences and the companionship of sisters, we hope to create space for you to pause, learn, reconnect and nurture habits of faith that continue long after you return home.",
   ],
-  closing: "Sisterhood, from the first day to the last.",
+  closing: "Two holy cities. A circle of sisters. A journey towards a more intentional life of worship.",
 } as const;
 
 export const facilitator = {
@@ -83,79 +63,289 @@ export const facilitator = {
 } as const;
 
 export const experience = {
-  eyebrow: "What to expect",
-  title: "Worship, learning and reflection",
+  eyebrow: "The experience",
+  title: "Worship, learning and sisterhood",
   items: [
-    { title: "Ziyarah", text: "Guided visits to the historic sites of Madinah and Makkah." },
-    { title: "Museums and exhibitions", text: "Curated visits to bring the stories of the Prophet ﷺ and the early Muslims to life." },
-    { title: "Halaqahs and reflection circles", text: "Daily sessions after visits, optional but highly recommended." },
-    { title: "Personal time", text: "Rest and reflection days, with space for your own worship." },
+    {
+      title: "Guided Umrah and personal worship",
+      text: "Support through the rites of Umrah, alongside deliberately protected time for individual ibadah, du’a and quiet moments in the holy cities.",
+    },
+    {
+      title: "Halaqahs and guided reflection",
+      text: "Spaces for learning, conversation and reflection, facilitated by Fatimah Maitambari, connecting the experiences of the journey with the everyday practice of faith.",
+    },
+    {
+      title: "Meaningful visits",
+      text: "Ziyarah, museum visits and opportunities to learn about the places and history surrounding the holy cities, with space for reflection.",
+    },
+    {
+      title: "Sisterhood and companionship",
+      text: "An opportunity to share the journey with women who are also seeking to grow in faith, learn and make meaningful memories in ways that are pleasing to Allah.",
+    },
   ],
-  materials: {
-    title: "Your retreat materials",
-    text: "Each participant receives a du’a book, an Umrah guide and a personal journal. The journal holds five letters to read after key moments of the journey, each with an audio version you can listen to by scanning a QR code.",
+  journal: {
+    title: "A retreat journal",
+    text: "A companion for recording du’as, lessons, personal reflections and moments worth remembering. Specially curated and designed with letters and QR-linked audio reflections as a memorable part of the experience.",
+    pages: [
+      { src: "/journal/cover.jpg", alt: "Journal cover: Beyond the Sacred Days" },
+      { src: "/journal/prepare-your-heart.jpg", alt: "Journal section page: Prepare Your Heart" },
+      { src: "/journal/moments-to-hold.jpg", alt: "Journal section page: Moments to Hold" },
+      { src: "/journal/letter-to-allah.jpg", alt: "Journal page: A Letter to Allah, with a prompt and lines to write on" },
+    ],
   },
+} as const;
+
+export const details = [
+  { label: "Duration", value: "13 nights" },
+  { label: "Departure", value: "16 March 2027" },
+  { label: "Return", value: "30 March 2027" },
+  { label: "Departure cities", value: "Kano, Abuja & Lagos" },
+  { label: "Room occupancy", value: "4 people" },
+  { label: "Meals", value: "Breakfast & evening meals" },
+  { label: "Group size", value: "Up to 25 sisters" },
+  { label: "Madinah hotel", value: "Maysan Al Taqwa", note: "3-star" },
+  { label: "Makkah hotel", value: "Al Ebaa", note: "3-star" },
+] as const;
+
+export const glance = {
+  eyebrow: "What’s included",
+  title: "The journey at a glance",
+  /** Openly licensed photos. The Makkah photo's licence (CC BY 2.0) requires the credit and link shown on the page. */
+  photos: [
+    {
+      src: "/places/madinah.jpg",
+      city: "Madinah",
+      alt: "The Green Dome and minarets of the Prophet’s Mosque in Madinah",
+      credit: "TheHadiRahim, CC0",
+      href: "https://commons.wikimedia.org/wiki/File:Medium_shot_of_the_Green_Dome_at_The_Prophet%27s_Mosque_(Al_Masjid-e-Nabawi).jpg",
+    },
+    {
+      src: "/places/makkah.jpg",
+      city: "Makkah",
+      alt: "Pilgrims around the Kaaba in Masjid al-Haram at night",
+      credit: "Basheer Olakara, CC BY 2.0, cropped",
+      href: "https://commons.wikimedia.org/wiki/File:Masjid_al-Haram,_Tawaf_20092012_1130PM_(8008466944).jpg",
+    },
+  ],
+  columns: [
+    {
+      title: "Travel arrangements",
+      items: [
+        "Visa",
+        "Return flights",
+        "Hotel accommodation",
+        "Ground transportation for itinerary activities",
+        "Intercity bus to Makkah",
+        "2 meals daily",
+        "5L Zamzam water",
+        "Travel pack",
+      ],
+    },
+    {
+      title: "Retreat experience",
+      items: [
+        "Halaqahs",
+        "Retreat journal",
+        "Museum visits",
+        "Ziyarah in Madinah and Makkah",
+        "Guided Umrah support",
+        "Rawdah booking assistance",
+        "Pre-departure orientation",
+        "Guidance and support",
+      ],
+    },
+  ],
+  notIncluded: ["Additional meals", "Logistics for personal activities"],
 } as const;
 
 export const itinerary = {
   eyebrow: "Itinerary",
-  title: "Fourteen nights, two holy cities",
-  note: "This plan is indicative. Exact days and times are confirmed once flights, prayer times, transport and bookings are final.",
-  keyDates: [
+  title: "Day by day",
+  days: [
     { date: "16 March 2027", text: "Departure from Nigeria" },
     { date: "17 March", text: "Arrival in Madinah" },
-    { date: "23 March", text: "Arrival in Makkah and Umrah" },
+    { date: "18 March", text: "Personal day and welcome halaqah" },
+    { date: "19 March", text: "Madinah ziyarah" },
+    { date: "20 March", text: "Personal day" },
+    { date: "21 March", text: "Museum visit and halaqah" },
+    { date: "22 March", text: "Rawdah visit and halaqah" },
+    { date: "23 March", text: "Journey to Makkah and Umrah" },
+    { date: "24 March", text: "Personal day" },
+    { date: "25 March", text: "Makkah ziyarah and museum visit" },
+    { date: "26–29 March", text: "Personal days" },
     { date: "30 March", text: "Return to Nigeria" },
   ],
-  cities: [
+  note: "The itinerary is designed to balance shared learning and experiences with personal time for worship. Activities and timings may be adjusted where necessary.",
+} as const;
+
+export const steps = {
+  eyebrow: "Payment and registration",
+  title: "Secure your seat with these easy steps",
+  items: [
     {
-      name: "Madinah",
-      nights: 7,
-      highlights: [
-        "Madinah ziyarah",
-        "Dar Al-Qalam and Bustan al Mustadal",
-        "Al Marbad Farm and the Prophet’s Biography Museum",
-        "Personal, rest and reflection days",
-        "Umrah preparation",
-      ],
+      title: "Contact us",
+      text: "Message our representative on WhatsApp, so they can guide you through the documents required and the application process.",
     },
     {
-      name: "Makkah",
-      nights: 7,
-      highlights: [
-        "Umrah, with step-by-step guidance",
-        "Makkah ziyarah",
-        "Revelation Exhibition and Hira Cultural District",
-        "Personal and rest days",
-        "Closing reflection",
-      ],
+      title: "Make your payment",
+      text: "Pay through the website with Paystack, or by transfer, using your preferred payment plan.",
+    },
+    {
+      title: "Get your confirmation",
+      text: "You’ll receive a confirmation email with a detailed itinerary, information, and the date for our online pre-departure orientation.",
+    },
+    {
+      title: "Travel with your sisters",
+      text: "Join a group of sisters on this transformative trip and perform your Umrah with guidance, care and community, in sha Allah.",
     },
   ],
 } as const;
 
-export const faqs = [
+/** Cancellation policy, word for word from the client. Shown in the FAQs and on the booking terms page. */
+export const cancellationPolicy = [
   {
-    q: "What is the retreat, and who can attend?",
-    a: "Beyond the Sacred Days is a facilitated Umrah retreat for women aged 18 and over, whether it is your first Umrah or you are returning. The group is kept small, at 25 to 30 sisters.",
+    title: "Cancellation notice",
+    paragraphs: [
+      "Participants wishing to cancel their bookings are required to submit a written cancellation request at least 21 days before the scheduled departure date.",
+    ],
   },
   {
-    q: "When and where is it?",
-    a: "16 to 30 March 2027, with seven nights in Madinah and seven nights in Makkah.",
+    title: "Refund conditions",
+    paragraphs: [
+      "Refunds shall be subject to the applicable airline cancellation policy and an administrative charge of ₦100,000 per participant, where reasonable and legally permissible.",
+    ],
   },
   {
-    q: "What is included?",
-    a: "We will publish the confirmed inclusions and package price here soon. For the latest details, message us on WhatsApp.",
+    title: "Late cancellation",
+    paragraphs: [
+      "Cancellation requests received less than 21 days before departure shall be assessed individually, taking into consideration existing financial commitments and reasonable cancellation costs.",
+    ],
   },
   {
-    q: "What activities and sessions are there?",
-    a: "Guided ziyarah and museum visits, daily halaqahs and reflection circles (optional but highly recommended), a step-by-step guided Umrah, and personal days with time for your own worship.",
+    title: "Death and hospitalisation",
+    paragraphs: [
+      "In the unfortunate event of death or hospitalisation preventing a participant from travelling, cancellation and administrative charges shall be waived in accordance with Section 120(3) of the Federal Competition and Consumer Protection Act (FCCPA), 2018, of Nigeria.",
+      "Such cases shall receive priority refund processing upon submission of relevant supporting documentation, irrespective of the 21-day cancellation deadline.",
+    ],
   },
   {
-    q: "How do I register?",
-    a: "Register your interest with the form on this page, or message us on WhatsApp. We will contact you with the next steps, including payment details once the package is confirmed.",
-  },
-  {
-    q: "How can I contact you?",
-    a: "Call or WhatsApp 0812 098 1685, email inforubeevoyage@gmail.com, or visit us at Suite 2, first floor, Dantata Plaza, Independence Way, Kaduna.",
+    title: "Refund request",
+    paragraphs: [
+      "All cancellation and refund requests must be submitted in writing to the management of Rubee-Stone Voyages Ltd.",
+    ],
   },
 ] as const;
+
+export type Faq = {
+  q: string;
+  a: readonly string[];
+  link?: { label: string; href: string };
+  policy?: boolean;
+  /** Adds a link to message the team on WhatsApp. */
+  whatsapp?: boolean;
+};
+
+export const faqs: readonly Faq[] = [
+  {
+    q: "Do you have payment plan options?",
+    a: [
+      `Yes, you can choose to pay an initial reservation deposit of ${naira(pricing.deposit)}, then pay the outstanding ${naira(pricing.standard - pricing.deposit)} balance in flexible instalments, with full payment completed on or before ${balanceDueDate}.`,
+      `You can also save ${naira(earlyBirdSaving)} by making a full early bird payment of ${naira(pricing.earlyBird)} on or before ${earlyBirdDate}.`,
+    ],
+  },
+  {
+    q: "Are the flights, visa and accommodation included in the advertised price?",
+    a: [
+      "Yes, the package price includes visa and round-trip ticket as well as accommodation. If you have any enquiries about what the package covers, kindly contact us on WhatsApp.",
+    ],
+    link: { label: "See everything that is and isn’t included", href: "/beyond-the-sacred-days#included" },
+    whatsapp: true,
+  },
+  {
+    q: "What are the registration steps?",
+    a: [
+      "Our registration process is easy and guided.",
+      "First, contact our representative on WhatsApp so they can guide you through the documents required and the application process.",
+      "Second, make your payment through the website with Paystack, or by transfer, using your preferred payment plan.",
+      "Third, you’ll receive a confirmation email with a detailed itinerary, information, and the date for our online pre-departure orientation.",
+      "Finally, you get to join a group of sisters on this transformative trip and perform your Umrah with guidance, care and community.",
+    ],
+    whatsapp: true,
+  },
+  {
+    q: "Is this retreat exclusively for women?",
+    a: [
+      "Yes, Beyond the Sacred Days is a sisters-only Umrah retreat led by a female facilitator. However, Rubee-Stone Voyages also provides Umrah packages open to all. Send us a message for enquiries.",
+    ],
+    whatsapp: true,
+  },
+  {
+    q: "Is it suitable for someone performing Umrah for the first time?",
+    a: [
+      "Absolutely. Whether you’re performing for the first time or returning for the nth time, this retreat is organised in a way that provides guidance before departure, during your stay and the Umrah itself, as well as afterwards. You will be guided every step of the way, in sha Allah. Our team and facilitator are there to answer any questions you might have.",
+    ],
+  },
+  {
+    q: "Can I travel alone and share a room with other participants?",
+    a: [
+      "Yes. Rooms are shared by four sisters. If you’re coming on your own, don’t worry: the retreat is designed to foster bonding and sisterhood, and your roommates might just end up becoming your life-long friends after the journey.",
+    ],
+  },
+  {
+    q: "Can I decide who I get to room with?",
+    a: [
+      "Sure! If you’re coming as a group and want to room together, that’s perfect. Just let us know and we’ll handle the rest.",
+    ],
+  },
+  {
+    q: "Can I join from outside Nigeria?",
+    a: [
+      "Yes. For participants joining us from outside Nigeria, we have a separate land package price that covers all the activities scheduled for the retreat, including accommodation and ground transportation. Reach out to our representative on WhatsApp for guidance on the documents you’ll be providing, the meeting point and other essential information.",
+    ],
+    whatsapp: true,
+  },
+  {
+    q: "What documents do I need?",
+    a: [
+      "A valid international passport (with at least 6 months’ validity).",
+      "For participants travelling from outside Nigeria, a copy of your return flight ticket. Reach out to our representative on WhatsApp to guide you through all the requirements.",
+    ],
+    whatsapp: true,
+  },
+  {
+    q: "How much will it cost me if I have a visa already?",
+    a: [
+      "Depending on your type of visa, the package price will be less than the normal by about ₦50,000 or more. Please speak to our representative on WhatsApp for specific details.",
+    ],
+    whatsapp: true,
+  },
+  {
+    q: "What happens if I have specific dietary or accessibility needs?",
+    a: [
+      "We will assess each request and make reasonable provisions within our operational capacity and package budget. Where such requirements exceed our standard provisions, personalised arrangements may be facilitated at the participant’s expense, subject to availability and prior agreement.",
+    ],
+  },
+  {
+    q: "Will there be a pre-departure orientation?",
+    a: [
+      "Yes, in sha Allah. We plan to host an online session with the facilitator and team to take you through travel details and essentials, Umrah do’s and don’ts, as well as any questions you might have.",
+    ],
+  },
+  {
+    q: "How much personal time will I have?",
+    a: [
+      "Your personal time is protected, as the itinerary has a balance of group activities and free days, with more free time in Makkah for introspection and worship. The timing of activities will be communicated to participants through a group chat.",
+    ],
+  },
+  { q: "What happens if I need to cancel or cannot travel?", a: [], policy: true },
+];
+
+export const closing = {
+  title: "Your place in this journey awaits",
+  paragraphs: [
+    "Some journeys stay with us long after we have returned home because of the moments we experienced, the lessons we gathered and the ways they changed how we see ourselves.",
+    "Beyond the Sacred Days is an invitation to make room for those moments. To worship, learn, reflect and connect with Allah in the company of sisters walking a similar path. And to take home practical ways of sustaining that closeness and sweetness of faith for the days to come.",
+    "Whether this is your first Umrah or a return to the holy cities, we would love to welcome you into this experience.",
+  ],
+  accent: "Your journey beyond the sacred days begins here.",
+} as const;

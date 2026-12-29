@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RetreatLogoHorizontal, RetreatLogoStacked } from "@/components/brand/Logos";
+import { EarlyBirdBar } from "@/components/retreat/EarlyBirdBar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { company, routes } from "@/content/site";
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 export default function RetreatLayout({ children }: LayoutProps<"/beyond-the-sacred-days">) {
   return (
     <div data-theme="retreat" className="flex min-h-screen flex-col bg-bg text-ink">
+      <EarlyBirdBar />
       <SiteHeader
         logo={<RetreatLogoHorizontal className="h-12 w-auto sm:h-14" />}
         homeHref={routes.retreat}

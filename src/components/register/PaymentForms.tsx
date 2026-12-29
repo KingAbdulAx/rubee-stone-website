@@ -42,6 +42,45 @@ export function CardPayForm({
   );
 }
 
+/** Pay part of the balance by card. Its own form, so pressing Enter pays the typed amount and nothing else. */
+export function InstalmentForm({ reference, min, max }: { reference: string; min: string; max: string }) {
+  const [state, action, pending] = useActionState<PayFormState, FormData>(startCardPayment, undefined);
+  const id = useId();
+  return (
+    <form action={action} className="mt-5 space-y-3 border-t border-line pt-5">
+      <input type="hidden" name="reference" value={reference} />
+      <input type="hidden" name="option" value="instalment" />
+      <div>
+        <label htmlFor={`${id}-amount`} className="block text-sm font-medium text-ink">
+          Or pay an instalment (₦)
+        </label>
+        <input
+          id={`${id}-amount`}
+          name="amount"
+          inputMode="decimal"
+          autoComplete="off"
+          required
+          defaultValue={state?.values?.amount}
+          placeholder="e.g. 500,000"
+          aria-describedby={`${id}-range`}
+          className={`${inputCls} mt-1.5`}
+        />
+        <p id={`${id}-range`} className="mt-1.5 text-xs text-muted">
+          Any amount from {min} to {max}.
+        </p>
+      </div>
+      {state?.error && (
+        <p role="alert" className="text-sm text-ruby">
+          {state.error}
+        </p>
+      )}
+      <button type="submit" disabled={pending} className={`${btn} border border-current text-primary hover:bg-primary hover:text-on-primary`}>
+        {pending ? "Opening secure checkout…" : "Pay this amount"}
+      </button>
+    </form>
+  );
+}
+
 export function TransferClaimForm({ reference, suggestedAmount }: { reference: string; suggestedAmount: number }) {
   const [state, action, pending] = useActionState<PayFormState, FormData>(claimTransferAction, undefined);
   const id = useId();

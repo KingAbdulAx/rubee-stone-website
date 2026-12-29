@@ -27,7 +27,6 @@ export function remindersDue(now = new Date()) {
     .all();
   return rows.flatMap((registration) => {
     const a = amountsFor(registration);
-    if (!a) return [];
     const amountDueKobo = Math.max(0, a.confirmKobo - a.paidKobo);
     return amountDueKobo > 0 ? [{ registration, amountDueKobo }] : [];
   });

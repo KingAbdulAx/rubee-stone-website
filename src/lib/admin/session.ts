@@ -1,5 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
+import { connection } from "next/server";
 import { cookies } from "next/headers";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { getDb } from "@/lib/db";
@@ -52,6 +53,7 @@ export async function endSession() {
 export async function readSession(): Promise<Admin | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
+  await connection(); // the expiry check needs the real time of this request
   const row = getDb()
     .select({ id: adminUsers.id, email: adminUsers.email, name: adminUsers.name, role: adminUsers.role })
     .from(adminSessions)

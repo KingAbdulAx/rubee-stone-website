@@ -29,6 +29,7 @@ const columns: [string, (r: Registration) => unknown][] = [
   ["Emergency phone", (r) => r.emergencyPhone],
   ["Payment due", (r) => formatDateTime(r.paymentDeadline)],
   ["Paid (NGN)", (r) => paidKobo(r.id) / 100],
+  ["Terms agreed", (r) => yesNo(r.consentTerms)],
   ["Updates consent", (r) => yesNo(r.consentUpdates)],
   ["Registered (WAT)", (r) => formatDateTime(r.createdAt)],
 ];

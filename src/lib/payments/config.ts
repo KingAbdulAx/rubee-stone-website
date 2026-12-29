@@ -1,28 +1,13 @@
 import "server-only";
-import { retreatFlags } from "@/content/retreat";
+import { defaultRegistrationMode } from "@/content/retreat";
 
-/**
- * Payment settings come from the environment, so the client's team can change them
- * without rebuilding the site. See .env.example.
- */
+/** Payment settings come from the environment (see .env.example). Prices are in src/content/pricing.ts. */
 
 export type RegistrationMode = "interest" | "payments";
 
 export function registrationMode(): RegistrationMode {
   const v = process.env.REGISTRATION_MODE;
-  return v === "payments" || v === "interest" ? v : retreatFlags.registrationMode;
-}
-
-function naira(name: string) {
-  const n = Number(process.env[name]?.replace(/[,\s₦]/g, ""));
-  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
-}
-
-/** Package price and optional deposit, per person, in naira. */
-export function pricing() {
-  const price = naira("RETREAT_PRICE_NGN");
-  const deposit = naira("RETREAT_DEPOSIT_NGN");
-  return { price, deposit: deposit && price && deposit < price ? deposit : null };
+  return v === "payments" || v === "interest" ? v : defaultRegistrationMode;
 }
 
 export function bankDetails() {
@@ -41,9 +26,8 @@ export function paystackApiBase() {
   return (process.env.PAYSTACK_API_BASE || "https://api.paystack.co").replace(/\/$/, "");
 }
 
-/** Payments can be taken only in payments mode with a price set. */
 export function paymentsOpen() {
-  return registrationMode() === "payments" && pricing().price !== null;
+  return registrationMode() === "payments";
 }
 
 export function siteUrl() {

@@ -1,4 +1,5 @@
 import { RubeeStoneLogo } from "@/components/brand/Logos";
+import { EarlyBirdBar } from "@/components/retreat/EarlyBirdBar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { company, companyNav, routes } from "@/content/site";
@@ -7,6 +8,7 @@ import { retreat } from "@/content/retreat";
 export default function CompanyLayout({ children }: LayoutProps<"/">) {
   return (
     <div data-theme="company" className="flex min-h-screen flex-col bg-bg text-ink">
+      <EarlyBirdBar />
       <SiteHeader
         logo={<RubeeStoneLogo className="h-16 w-auto" />}
         homeHref={routes.home}

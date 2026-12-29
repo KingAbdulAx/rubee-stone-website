@@ -10,8 +10,8 @@ function today() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
 }
 
-/** Confirm (optionally with a corrected amount) or reject a transfer the registrant told us about. */
-export function ReviewTransferForm({ paymentId, amount }: { paymentId: number; amount: number }) {
+/** Confirm (correcting the amount or date if needed) or reject a transfer the registrant told us about. */
+export function ReviewTransferForm({ paymentId, amount, paidOn }: { paymentId: number; amount: number; paidOn: string }) {
   const [state, action, pending, flashed] = useFlashAction(reviewTransfer);
   const id = useId();
   const v = state?.values ?? {};
@@ -23,6 +23,13 @@ export function ReviewTransferForm({ paymentId, amount }: { paymentId: number; a
           Amount received (₦)
         </label>
         <input id={`${id}-amount`} name="amount" inputMode="decimal" defaultValue={v.amount ?? amount} className={field} />
+      </div>
+      <div>
+        <label htmlFor={`${id}-date`} className={label}>
+          Date on the bank statement
+        </label>
+        <input id={`${id}-date`} name="paidOn" type="date" defaultValue={v.paidOn ?? paidOn} className={field} />
+        <p className="mt-1 text-xs text-muted">This decides whether the early bird price applies.</p>
       </div>
       <div>
         <label htmlFor={`${id}-note`} className={label}>

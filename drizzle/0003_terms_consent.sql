@@ -1,0 +1,1 @@
+ALTER TABLE `registrations` ADD `consent_terms` integer DEFAULT false NOT NULL;

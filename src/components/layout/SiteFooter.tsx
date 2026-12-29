@@ -51,6 +51,7 @@ export function SiteFooter({ brand, blurb }: { brand: ReactNode; blurb?: ReactNo
           <ul className="space-y-3">
             <li><Link href={routes.home} className="hover:underline">{company.name}</Link></li>
             <li><Link href={routes.retreat} className="hover:underline">{retreat.name}</Link></li>
+            <li><Link href={routes.retreatTerms} className="hover:underline">Booking terms</Link></li>
             <li><Link href={routes.privacy} className="hover:underline">Privacy notice</Link></li>
           </ul>
         </div>

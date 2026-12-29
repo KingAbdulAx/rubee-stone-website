@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { getCurrentAdmin } from "@/lib/admin/auth";
-import { formatDateTime } from "@/lib/admin/format";
-import { bankDetails, formatNaira, paystackSecret, pricing, registrationMode } from "@/lib/payments/config";
+import { formatDateTime, lagosDay } from "@/lib/admin/format";
+import { earlyBirdDate, naira, pricing } from "@/content/pricing";
+import { bankDetails, formatNaira, paystackSecret, registrationMode } from "@/lib/payments/config";
 import { claimsToCheck, recentPayments, unmatchedPayments } from "@/lib/payments/service";
 import { MatchPaymentForm, RecordTransferForm, ReviewTransferForm } from "@/components/admin/PaymentForms";
 import { FlashProvider } from "@/components/admin/Flash";
@@ -24,7 +25,6 @@ async function Payments() {
   const claims = claimsToCheck();
   const unmatched = unmatchedPayments();
   const recent = recentPayments();
-  const { price, deposit } = pricing();
   const bank = bankDetails();
 
   return (
@@ -41,12 +41,8 @@ async function Payments() {
           <ul className="grid gap-2 text-sm sm:grid-cols-2">
             <Check ok={registrationMode() === "payments"} label="Payments mode (REGISTRATION_MODE=payments)" />
             <Check
-              ok={!!price}
-              label={
-                price
-                  ? `Price ${formatNaira(price * 100)} per person${deposit ? `, deposit ${formatNaira(deposit * 100)}` : ""}`
-                  : "Package price (RETREAT_PRICE_NGN)"
-              }
+              ok
+              label={`Price ${naira(pricing.standard)} per person, early bird ${naira(pricing.earlyBird)} until ${earlyBirdDate}, deposit ${naira(pricing.deposit)}`}
             />
             <Check
               ok={!!paystackSecret()}
@@ -83,7 +79,7 @@ async function Payments() {
                     {formatDateTime(p.paidAt ?? p.createdAt)}
                     {p.narration ? ` · ${p.narration}` : ""}
                   </div>
-                  {isAdmin && <ReviewTransferForm paymentId={p.id} amount={p.amountKobo / 100} />}
+                  {isAdmin && <ReviewTransferForm paymentId={p.id} amount={p.amountKobo / 100} paidOn={lagosDay(p.paidAt ?? p.createdAt)} />}
                 </li>
               ))}
             </ul>

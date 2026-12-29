@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { getCurrentAdmin } from "@/lib/admin/auth";
-import { formatDateTime } from "@/lib/admin/format";
+import { formatDateTime, lagosDay } from "@/lib/admin/format";
 import { allowedMoves, getRegistrationDetail, isRegistrationState, stateLabels } from "@/lib/admin/registrations";
 import { normaliseReference } from "@/lib/registration/service";
 import { StateBadge } from "@/components/admin/StateBadge";
@@ -11,6 +11,7 @@ import { NoteForm, StateForm } from "@/components/admin/RegistrationForms";
 import { RecordTransferForm, ReviewTransferForm } from "@/components/admin/PaymentForms";
 import { FlashProvider } from "@/components/admin/Flash";
 import { formatNaira } from "@/lib/payments/config";
+import { earlyBirdDate } from "@/content/pricing";
 import { amountsFor, paymentsFor } from "@/lib/payments/service";
 import type { Payment, Registration } from "@/lib/db/schema";
 
@@ -88,6 +89,7 @@ async function RegistrationDetail({ params }: { params: PageProps<"/admin/regist
 
             <Card title="Consents">
               <Row label="Understands places">{r.consentInterest ? "Yes" : "No"}</Row>
+              <Row label="Terms and cancellation">{r.consentTerms ? "Agreed" : "No"}</Row>
               <Row label="Privacy notice">{r.consentPrivacy ? "Agreed" : "No"}</Row>
               <Row label="Future updates">{r.consentUpdates ? "Yes" : "No"}</Row>
             </Card>
@@ -174,15 +176,13 @@ function PaymentsCard({ r, isAdmin }: { r: Registration; isAdmin: boolean }) {
   const claimed = list.filter((p) => p.status === "claimed");
   return (
     <Card title="Payments">
-      {a ? (
-        <>
-          <Row label="Package">{`${formatNaira(a.dueKobo)}${r.partySize > 1 ? ` (${r.partySize} people)` : ""}`}</Row>
-          {a.depositKobo && <Row label="Deposit">{formatNaira(a.depositKobo)}</Row>}
-          <Row label="Paid">{formatNaira(a.paidKobo)}</Row>
-          <Row label="Balance">{formatNaira(a.balanceKobo)}</Row>
-        </>
-      ) : (
-        <p className="text-sm text-muted">No package price set yet (RETREAT_PRICE_NGN).</p>
+      <Row label="Package">{`${formatNaira(a.dueKobo)}${r.partySize > 1 ? ` (${r.partySize} people)` : ""}`}</Row>
+      <Row label="Price">{a.earlyBirdEarned ? "Early bird" : "Standard"}</Row>
+      <Row label="Deposit">{formatNaira(a.depositKobo)}</Row>
+      <Row label="Paid">{formatNaira(a.paidKobo)}</Row>
+      <Row label="Balance">{formatNaira(a.balanceKobo)}</Row>
+      {a.earlyBirdLeftKobo !== null && a.paidKobo > 0 && (
+        <Row label="Left at early bird price">{`${formatNaira(a.earlyBirdLeftKobo)} by ${earlyBirdDate}`}</Row>
       )}
       {list.length > 0 && (
         <ul className="divide-y divide-line border-t border-line text-sm">
@@ -210,7 +210,7 @@ function PaymentsCard({ r, isAdmin }: { r: Registration; isAdmin: boolean }) {
               {p.narration && <div className="text-xs text-muted">{p.narration}</div>}
               {isAdmin && p.status === "claimed" && (
                 <div className="mt-3 rounded-xl bg-surface p-3">
-                  <ReviewTransferForm paymentId={p.id} amount={p.amountKobo / 100} />
+                  <ReviewTransferForm paymentId={p.id} amount={p.amountKobo / 100} paidOn={lagosDay(p.paidAt ?? p.createdAt)} />
                 </div>
               )}
             </li>

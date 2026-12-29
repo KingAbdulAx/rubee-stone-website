@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { auditLog, payments, registrations, type Registration, type RegistrationState } from "@/lib/db/schema";
+import { balanceDueEnds } from "@/content/pricing";
 import { retreat } from "@/content/retreat";
 import { registrationMode } from "@/lib/payments/config";
 import type { RegistrationData } from "./validation";
@@ -31,6 +32,12 @@ export function paymentWindowDays() {
   return Number.isFinite(n) && n > 0 ? n : 7;
 }
 
+/** When a held place must be paid for: the payment window, but never later than the date all payments are due. */
+export function newPaymentDeadline(now = new Date()) {
+  const end = new Date(now.getTime() + paymentWindowDays() * 24 * 60 * 60 * 1000);
+  return now < balanceDueEnds && end > balanceDueEnds ? balanceDueEnds : end;
+}
+
 /**
  * Places are held by confirmed and pending registrations. A pending place is released only when
  * expireOverduePayments() marks it failed, so the count never drops below what has been promised.
@@ -57,7 +64,7 @@ export function createRegistration(data: RegistrationData): Registration {
     if (registrationMode() === "payments") {
       if (placesRemaining() >= data.partySize) {
         state = "pending_payment";
-        paymentDeadline = new Date(Date.now() + paymentWindowDays() * 24 * 60 * 60 * 1000);
+        paymentDeadline = newPaymentDeadline();
       } else {
         state = "waitlisted";
       }
@@ -92,6 +99,7 @@ export function createRegistration(data: RegistrationData): Registration {
         dietaryNeeds: hasNeeds && data.healthConsent ? (data.dietaryNeeds ?? null) : null,
         healthConsent: hasNeeds && data.healthConsent,
         consentInterest: data.consentInterest,
+        consentTerms: data.consentTerms,
         consentPrivacy: data.consentPrivacy,
         consentUpdates: data.consentUpdates,
         paymentDeadline,

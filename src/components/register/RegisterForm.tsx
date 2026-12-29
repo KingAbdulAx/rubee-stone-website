@@ -24,6 +24,7 @@ type Values = {
   dietaryNeeds: string;
   healthConsent: boolean;
   consentInterest: boolean;
+  consentTerms: boolean;
   consentPrivacy: boolean;
   consentUpdates: boolean;
 };
@@ -45,6 +46,7 @@ const empty: Values = {
   dietaryNeeds: "",
   healthConsent: false,
   consentInterest: false,
+  consentTerms: false,
   consentPrivacy: false,
   consentUpdates: false,
 };
@@ -69,7 +71,7 @@ function validateStep(step: StepKey, v: Values) {
   return errors;
 }
 
-export function RegisterForm() {
+export function RegisterForm({ mode }: { mode: "interest" | "payments" }) {
   const router = useRouter();
   const [values, setValues] = useState<Values>(empty);
   const [step, setStep] = useState(0);
@@ -203,7 +205,8 @@ export function RegisterForm() {
             />
             {Number(values.partySize) > 1 && (
               <TextArea
-                label="Names of the others travelling with you (as on their passports)"
+                label="The others travelling with you"
+                hint="Each person’s name as on their passport, and their email if you have it. One person per line."
                 name="companions"
                 value={values.companions}
                 onChange={(v) => set("companions", v)}
@@ -256,8 +259,16 @@ export function RegisterForm() {
           <>
             <Summary values={values} onEdit={(i) => setStep(i)} />
             <CheckField name="consentInterest" checked={values.consentInterest} onChange={(v) => set("consentInterest", v)} error={errors.consentInterest}>
-              I understand this registers my interest. My place is confirmed only after payment, once the package and
-              payment details are shared.
+              {mode === "payments"
+                ? "I understand that my place is held until my payment deadline, and confirmed once my deposit or full payment is received."
+                : "I understand that the team will contact me about payment, and that my place is confirmed once my deposit or full payment is received."}
+            </CheckField>
+            <CheckField name="consentTerms" checked={values.consentTerms} onChange={(v) => set("consentTerms", v)} error={errors.consentTerms}>
+              I agree to the{" "}
+              <Link href={routes.retreatTerms} target="_blank" className="text-primary underline">
+                booking terms and cancellation policy
+              </Link>
+              .
             </CheckField>
             <CheckField name="consentPrivacy" checked={values.consentPrivacy} onChange={(v) => set("consentPrivacy", v)} error={errors.consentPrivacy}>
               I have read the{" "}
@@ -285,7 +296,7 @@ export function RegisterForm() {
             disabled={pending}
             className="eyebrow rounded-full bg-primary px-7 py-4 text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-60"
           >
-            {last ? (pending ? "Sending…" : "Submit registration") : "Continue"}
+            {last ? (pending ? "Sending…" : mode === "payments" ? "Continue to payment" : "Submit registration") : "Continue"}
           </button>
         </div>
       </form>

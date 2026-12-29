@@ -38,6 +38,8 @@ export const registrations = sqliteTable(
     healthConsent: integer("health_consent", { mode: "boolean" }).notNull().default(false),
 
     consentInterest: integer("consent_interest", { mode: "boolean" }).notNull(),
+    /** Booking terms and cancellation policy. */
+    consentTerms: integer("consent_terms", { mode: "boolean" }).notNull().default(false),
     consentPrivacy: integer("consent_privacy", { mode: "boolean" }).notNull(),
     consentUpdates: integer("consent_updates", { mode: "boolean" }).notNull().default(false),
 

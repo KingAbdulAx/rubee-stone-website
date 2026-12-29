@@ -8,9 +8,10 @@ import { StarMark } from "@/components/ui/Icons";
 import { contact, whatsappLink } from "@/content/site";
 import { retreat } from "@/content/retreat";
 import type { Registration, RegistrationState } from "@/lib/db/schema";
-import { CardPayForm, TransferClaimForm } from "@/components/register/PaymentForms";
+import { balanceDueDate, earlyBirdDate } from "@/content/pricing";
+import { CardPayForm, InstalmentForm, TransferClaimForm } from "@/components/register/PaymentForms";
 import { bankDetails, formatNaira, paymentsOpen, paystackSecret } from "@/lib/payments/config";
-import { amountsFor, payOptions, paymentsFor, pendingClaim } from "@/lib/payments/service";
+import { amountsFor, instalmentFor, payOptions, paymentsFor, pendingClaim } from "@/lib/payments/service";
 import { expireOverduePayments, getRegistrationByReference, normaliseReference } from "@/lib/registration/service";
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ const stateCopy: Record<RegistrationState | "failed_paid", { label: string; titl
   received: {
     label: "Interest received",
     title: "We’ve received your registration",
-    text: "Thank you. Our team will contact you on WhatsApp or by phone with the next steps, including payment details once the package is confirmed.",
+    text: "Thank you. Our team will contact you on WhatsApp or by phone to guide you through the documents, the application and payment.",
   },
   pending_payment: {
     label: "Awaiting payment",
@@ -32,7 +33,7 @@ const stateCopy: Record<RegistrationState | "failed_paid", { label: string; titl
   confirmed: {
     label: "Confirmed",
     title: "Your place is confirmed",
-    text: "Alhamdulillah, your payment has been received and your place is confirmed. We will be in touch with preparation details.",
+    text: "Alhamdulillah, your payment has been received and your place is confirmed. We will send you the date for our online pre-departure orientation and any other details you need.",
   },
   failed_paid: {
     label: "Payment received",
@@ -145,7 +146,6 @@ async function Status({
 
 function PaymentSection({ r }: { r: Registration }) {
   const a = amountsFor(r);
-  if (!a) return null;
   const options = payOptions(r);
   const claim = pendingClaim(r.id);
   const bank = bankDetails();
@@ -156,20 +156,41 @@ function PaymentSection({ r }: { r: Registration }) {
       : null;
   const showSummary = a.paidKobo > 0 || options.length > 0 || !!claim;
   if (!showSummary) return null;
-  const minimum = a.depositKobo && a.paidKobo === 0 ? a.depositKobo : a.balanceKobo;
+  const depositLeft = options.find((o) => o.key === "deposit")?.amountKobo ?? null;
+  const instalment = instalmentFor(r);
+  const suggested = depositLeft ?? options[0]?.amountKobo ?? a.balanceKobo;
 
   return (
     <div className="mt-10 border-t border-line pt-10 text-left">
       <h2 className="text-center font-serif text-3xl text-primary">Payment</h2>
       <dl className="mx-auto mt-6 grid max-w-md grid-cols-2 gap-3 text-sm">
-        <Row label={`Package${r.partySize > 1 ? ` (${r.partySize} people)` : ""}`} value={formatNaira(a.dueKobo)} />
-        {a.depositKobo && a.paidKobo < a.dueKobo && <Row label="Deposit to hold your place" value={formatNaira(a.depositKobo)} />}
+        <Row
+          label={`${a.earlyBirdEarned ? "Early bird package" : "Package"}${r.partySize > 1 ? ` (${r.partySize} people)` : ""}`}
+          value={formatNaira(a.dueKobo)}
+        />
+        {depositLeft !== null && <Row label="Deposit to confirm your place" value={formatNaira(a.depositKobo)} />}
         <Row label="Paid so far" value={formatNaira(a.paidKobo)} />
         <Row label="Balance" value={formatNaira(a.balanceKobo)} strong />
       </dl>
       {deadline && (
         <p className="mt-4 text-center text-ink">
-          Please pay {a.depositKobo ? "at least the deposit" : "in full"} by <strong>{deadline}</strong> to keep your place.
+          Please pay {depositLeft !== null ? "at least the deposit" : "in full"} by <strong>{deadline}</strong> to keep your place.
+        </p>
+      )}
+      {a.balanceKobo > 0 && options.length > 0 && (
+        <p className="mx-auto mt-4 max-w-md text-center text-sm leading-relaxed text-muted">
+          {a.earlyBirdLeftKobo !== null && (
+            <>
+              Pay {formatNaira(a.earlyBirdLeftKobo)} by <strong className="text-ink">{earlyBirdDate}</strong> and you’re fully
+              paid at the early bird price.{" "}
+            </>
+          )}
+          {(depositLeft !== null || instalment) && (
+            <>
+              {a.earlyBirdLeftKobo !== null ? "Otherwise, the" : "The"} balance can be paid in instalments, with everything paid
+              by <strong className="text-ink">{balanceDueDate}</strong>.
+            </>
+          )}
         </p>
       )}
 
@@ -184,8 +205,11 @@ function PaymentSection({ r }: { r: Registration }) {
           {paystackSecret() && (
             <div className="rounded-2xl border border-line p-6">
               <h3 className="eyebrow text-accent">Pay by card</h3>
-              <p className="mt-2 mb-5 text-sm text-muted">Pay online now. Your place is confirmed straight away.</p>
+              <p className="mt-2 mb-5 text-sm text-muted">{r.state === "confirmed" ? "Pay online now." : "Pay online now. Your place is confirmed straight away."}</p>
               <CardPayForm reference={r.reference} options={options.map((o) => ({ key: o.key, label: o.label, amount: formatNaira(o.amountKobo) }))} />
+              {instalment && (
+                <InstalmentForm reference={r.reference} min={formatNaira(instalment.minKobo)} max={formatNaira(instalment.maxKobo)} />
+              )}
             </div>
           )}
           {bank && (
@@ -198,13 +222,13 @@ function PaymentSection({ r }: { r: Registration }) {
                 <BankRow label="Narration / description" value={r.reference} mono />
               </dl>
               <p className="mt-3 text-sm text-muted">
-                Please put <strong className="text-ink">{r.reference}</strong> in the narration so we can match your payment. Send at least {formatNaira(minimum)}.
+                Please put <strong className="text-ink">{r.reference}</strong> in the narration so we can match your payment. {depositLeft !== null ? `Send at least ${formatNaira(depositLeft)}.` : "You can send the full balance or an instalment."}
               </p>
               {!claim && (
                 <details className="mt-5">
                   <summary className="cursor-pointer text-sm font-medium text-primary underline underline-offset-4">Already sent it? Tell us</summary>
                   <div className="mt-4">
-                    <TransferClaimForm reference={r.reference} suggestedAmount={minimum / 100} />
+                    <TransferClaimForm reference={r.reference} suggestedAmount={suggested / 100} />
                   </div>
                 </details>
               )}

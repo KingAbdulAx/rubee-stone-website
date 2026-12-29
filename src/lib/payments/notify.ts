@@ -12,17 +12,16 @@ export async function notifyPaymentRecorded(r: Registration, payment: Payment, s
   if (!settle?.attention) {
     await sendPaymentReceived(r, {
       paidNow,
-      paidTotal: a ? formatNaira(a.paidKobo) : paidNow,
-      balance: a && a.balanceKobo > 0 ? formatNaira(a.balanceKobo) : null,
+      plan: a,
     });
   }
   await sendTeamPaymentNotice(
     `Payment ${paidNow} · ${r.reference}`,
     [
       `${r.fullName} paid ${paidNow} by ${how}.`,
-      a ? `Paid so far ${formatNaira(a.paidKobo)} of ${formatNaira(a.dueKobo)}.` : "",
+      `Paid so far ${formatNaira(a.paidKobo)} of ${formatNaira(a.dueKobo)}${a.earlyBirdEarned ? " (early bird price)" : ""}.`,
       `Status: ${r.state}${settle?.confirmedNow ? " (confirmed by this payment)" : ""}.`,
-    ].filter(Boolean),
+    ],
     settle?.attention,
   );
 }

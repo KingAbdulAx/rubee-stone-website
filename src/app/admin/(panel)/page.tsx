@@ -11,7 +11,8 @@ import {
   stateLabels,
 } from "@/lib/admin/registrations";
 import { registrationStates } from "@/lib/db/schema";
-import { formatNaira, pricing, registrationMode } from "@/lib/payments/config";
+import { naira, pricing } from "@/content/pricing";
+import { registrationMode } from "@/lib/payments/config";
 import { claimsToCheck, unmatchedPayments } from "@/lib/payments/service";
 import { field, primaryButton, secondaryButton } from "@/components/admin/styles";
 import { StateBadge } from "@/components/admin/StateBadge";
@@ -52,7 +53,6 @@ async function Registrations({ searchParams }: { searchParams: PageProps<"/admin
 
   const people = summary.byState.confirmed.people;
   const mode = registrationMode();
-  const { price } = pricing();
   const toCheck = claimsToCheck().length + unmatchedPayments().length;
   return (
     <div className="space-y-8">
@@ -63,7 +63,7 @@ async function Registrations({ searchParams }: { searchParams: PageProps<"/admin
         </div>
         <div className="text-right text-sm text-muted">
           <p>Mode: {mode === "interest" ? "interest only (no payments yet)" : "payments"}</p>
-          {mode === "payments" && <p>Price: {price ? `${formatNaira(price * 100)} per person` : "not set"}</p>}
+          {mode === "payments" && <p>Price: {naira(pricing.standard)} per person</p>}
           <Link href="/admin/payments" className="font-semibold text-primary underline underline-offset-4">
             Payments
           </Link>

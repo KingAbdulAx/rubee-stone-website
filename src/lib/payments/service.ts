@@ -4,58 +4,49 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { auditLog, payments, registrations, type Payment, type Registration } from "@/lib/db/schema";
 import { placesRemaining } from "@/lib/registration/service";
-import { paystackApiBase, paystackSecret, pricing, siteUrl } from "./config";
+import { paystackApiBase, paystackSecret, siteUrl } from "./config";
+import { earlyBirdCutoff, instalmentRange, planAmounts, planOptions, type Amounts, type PayOption } from "./plan";
 
 type Tx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 
 /* ---------- Amounts ---------- */
 
-export type Amounts = {
-  dueKobo: number; // full price for the whole party
-  depositKobo: number | null; // deposit for the whole party, if a deposit is set
-  confirmKobo: number; // what must be paid for the place to be confirmed
-  paidKobo: number;
-  balanceKobo: number;
-};
-
-export function paidKobo(registrationId: number, db: Tx | ReturnType<typeof getDb> = getDb()) {
+function sumPaid(registrationId: number, db: Tx | ReturnType<typeof getDb>, before?: Date) {
+  const when = sql`coalesce(${payments.paidAt}, ${payments.createdAt})`;
   const row = db
     .select({ n: sql<number>`coalesce(sum(${payments.amountKobo}), 0)` })
     .from(payments)
-    .where(and(eq(payments.registrationId, registrationId), eq(payments.status, "success")))
+    .where(
+      and(
+        eq(payments.registrationId, registrationId),
+        eq(payments.status, "success"),
+        before ? sql`${when} <= ${before.getTime()}` : undefined,
+      ),
+    )
     .get();
   return Number(row?.n ?? 0);
 }
 
-export function amountsFor(r: Pick<Registration, "id" | "partySize">, db?: Tx): Amounts | null {
-  const { price, deposit } = pricing();
-  if (!price) return null;
-  const dueKobo = price * 100 * r.partySize;
-  const depositKobo = deposit ? deposit * 100 * r.partySize : null;
-  const paid = paidKobo(r.id, db);
-  return {
-    dueKobo,
-    depositKobo,
-    confirmKobo: depositKobo ?? dueKobo,
-    paidKobo: paid,
-    balanceKobo: Math.max(0, dueKobo - paid),
-  };
+export function paidKobo(registrationId: number) {
+  return sumPaid(registrationId, getDb());
 }
 
-export type PayOption = { key: "deposit" | "full" | "balance"; label: string; amountKobo: number };
+export function amountsFor(r: Pick<Registration, "id" | "partySize">, db: Tx | ReturnType<typeof getDb> = getDb()): Amounts {
+  return planAmounts(r.partySize, sumPaid(r.id, db), sumPaid(r.id, db, earlyBirdCutoff));
+}
+
+function payable(r: Registration) {
+  return r.state === "pending_payment" || r.state === "confirmed";
+}
 
 /** What the registrant can pay right now from the status page. */
 export function payOptions(r: Registration): PayOption[] {
-  if (!["pending_payment", "confirmed"].includes(r.state)) return [];
-  const a = amountsFor(r);
-  if (!a || a.balanceKobo <= 0) return [];
-  if (a.paidKobo === 0 && a.depositKobo) {
-    return [
-      { key: "deposit", label: "Pay the deposit", amountKobo: a.depositKobo },
-      { key: "full", label: "Pay in full", amountKobo: a.dueKobo },
-    ];
-  }
-  return [{ key: a.paidKobo ? "balance" : "full", label: a.paidKobo ? "Pay the balance" : "Pay in full", amountKobo: a.balanceKobo }];
+  return payable(r) ? planOptions(amountsFor(r)) : [];
+}
+
+/** The range for a card instalment of the registrant's choosing, or null. */
+export function instalmentFor(r: Registration) {
+  return payable(r) ? instalmentRange(amountsFor(r)) : null;
 }
 
 export function paymentsFor(registrationId: number) {
@@ -79,7 +70,6 @@ function settle(tx: Tx, registrationId: number, actor: string): SettleResult {
   const r = tx.select().from(registrations).where(eq(registrations.id, registrationId)).get();
   if (!r) return { confirmedNow: false, attention: "Registration not found." };
   const a = amountsFor(r, tx);
-  if (!a) return { confirmedNow: false, attention: "Payment received but no package price is set." };
   if (r.state === "confirmed") return { confirmedNow: false, attention: null };
   if (r.state === "cancelled") return { confirmedNow: false, attention: "Payment received for a cancelled registration." };
   if (a.paidKobo < a.confirmKobo) return { confirmedNow: false, attention: null };
@@ -294,7 +284,7 @@ export type AdminPaymentResult =
   | { ok: false; error: string };
 
 /** Team confirms a claimed transfer arrived (optionally correcting the amount) or rejects it. */
-export function reviewClaim(paymentId: number, decision: "confirm" | "reject", actor: string, opts: { amountKobo?: number; note?: string }): AdminPaymentResult {
+export function reviewClaim(paymentId: number, decision: "confirm" | "reject", actor: string, opts: { amountKobo?: number; paidAt?: Date; note?: string }): AdminPaymentResult {
   const db = getDb();
   return db.transaction((tx) => {
     const p = tx.select().from(payments).where(eq(payments.id, paymentId)).get();
@@ -304,6 +294,7 @@ export function reviewClaim(paymentId: number, decision: "confirm" | "reject", a
       .set({
         status: decision === "confirm" ? "success" : "rejected",
         amountKobo: decision === "confirm" && opts.amountKobo ? opts.amountKobo : p.amountKobo,
+        paidAt: decision === "confirm" && opts.paidAt ? opts.paidAt : p.paidAt,
         narration: opts.note ? [p.narration, opts.note].filter(Boolean).join(" · ") : p.narration,
         recordedBy: actor,
         updatedAt: new Date(),

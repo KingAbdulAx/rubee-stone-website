@@ -7,7 +7,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { formatNaira, paymentsOpen, paystackSecret } from "@/lib/payments/config";
-import { amountsFor, claimTransfer, payOptions, pendingClaim, startPaystackCheckout } from "@/lib/payments/service";
+import { amountsFor, claimTransfer, instalmentFor, payOptions, pendingClaim, startPaystackCheckout } from "@/lib/payments/service";
 import { expireOverduePayments, getRegistrationByReference, normaliseReference } from "@/lib/registration/service";
 import { sendTeamPaymentNotice } from "@/lib/registration/emails";
 
@@ -35,10 +35,24 @@ export async function startCardPayment(_prev: PayFormState, formData: FormData):
   const r = await loadPayable(formData.get("reference"));
   if (!r) return { error: "We couldn’t find that registration." };
   if (!paymentsOpen() || !paystackSecret()) return { error: "Card payment isn’t available yet. Please pay by bank transfer." };
-  const option = payOptions(r).find((o) => o.key === formData.get("option"));
-  if (!option) return { error: "This registration has nothing to pay right now. Please refresh the page." };
+  let amountKobo: number | undefined;
+  if (formData.get("option") === "instalment") {
+    const range = instalmentFor(r);
+    if (!range) return { error: "Instalments aren’t available for this registration. Please refresh the page." };
+    const typed = Number(String(formData.get("amount") ?? "").replace(/[,\s₦]/g, ""));
+    amountKobo = Math.round(typed * 100);
+    if (!(amountKobo >= range.minKobo && amountKobo <= range.maxKobo)) {
+      return {
+        error: `Enter an amount from ${formatNaira(range.minKobo)} to ${formatNaira(range.maxKobo)}.`,
+        values: echo(formData),
+      };
+    }
+  } else {
+    amountKobo = payOptions(r).find((o) => o.key === formData.get("option"))?.amountKobo;
+  }
+  if (!amountKobo) return { error: "This amount is no longer available. Please refresh the page." };
 
-  const url = await startPaystackCheckout(r, option.amountKobo);
+  const url = await startPaystackCheckout(r, amountKobo);
   if (!url) return { error: "We couldn’t start the card payment. Please try again, or pay by bank transfer." };
   redirect(url);
 }
@@ -78,7 +92,7 @@ export async function claimTransferAction(_prev: PayFormState, formData: FormDat
   }
   const amountKobo = Math.round(parsed.data.amount * 100);
   const a = amountsFor(r);
-  if (a && amountKobo > a.balanceKobo) return { error: `That is more than the balance (${formatNaira(a.balanceKobo)}). Please check the amount.`, values: echo(formData) };
+  if (amountKobo > a.balanceKobo) return { error: `That is more than the balance (${formatNaira(a.balanceKobo)}). Please check the amount.`, values: echo(formData) };
 
   claimTransfer(r, { amountKobo, payerName: parsed.data.payerName, paidAt, note: parsed.data.note });
   after(() =>

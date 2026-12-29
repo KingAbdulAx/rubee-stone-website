@@ -33,7 +33,7 @@ export const stepSchemas = {
       .int()
       .min(1)
       .max(6, { error: "For groups larger than 6, please contact us on WhatsApp." }),
-    companions: optionalText(600),
+    companions: optionalText(900),
     roomingPreference: optionalText(300),
   }),
   emergency: z.object({
@@ -48,6 +48,7 @@ export const stepSchemas = {
   }),
   consent: z.object({
     consentInterest: z.literal(true, { error: "Please confirm you understand how places are confirmed." }),
+    consentTerms: z.literal(true, { error: "Please agree to the booking terms and cancellation policy to continue." }),
     consentPrivacy: z.literal(true, { error: "Please agree to the privacy notice to continue." }),
     consentUpdates: z.boolean().default(false),
   }),

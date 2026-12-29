@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, like, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { auditLog, registrations, registrationStates, type Registration, type RegistrationState } from "@/lib/db/schema";
-import { expireOverduePayments, paymentWindowDays, placesRemaining } from "@/lib/registration/service";
+import { expireOverduePayments, newPaymentDeadline, placesRemaining } from "@/lib/registration/service";
 
 export const stateLabels: Record<RegistrationState, string> = {
   received: "Interest received",
@@ -145,7 +145,7 @@ export function changeState(
     }
 
     const paymentDeadline =
-      to === "pending_payment" ? new Date(now.getTime() + paymentWindowDays() * 24 * 60 * 60 * 1000) : r.paymentDeadline;
+      to === "pending_payment" ? newPaymentDeadline(now) : r.paymentDeadline;
 
     tx.update(registrations).set({ state: to, paymentDeadline, updatedAt: now }).where(eq(registrations.id, r.id)).run();
     const detail = [`${r.state} → ${to}`, opts.allowOverCapacity && willHold ? "over capacity allowed" : null, opts.note || null]

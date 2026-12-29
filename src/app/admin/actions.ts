@@ -15,7 +15,7 @@ import { addNote, changeState, isRegistrationState, logAdminEvent } from "@/lib/
 import { getRegistrationByReference, normaliseReference } from "@/lib/registration/service";
 import { notifyPaymentRecorded } from "@/lib/payments/notify";
 import { amountsFor, matchPayment, recordTransfer, reviewClaim, type AdminPaymentResult } from "@/lib/payments/service";
-import { formatNaira, paymentsOpen } from "@/lib/payments/config";
+import { paymentsOpen } from "@/lib/payments/config";
 import { sendPaymentRequest } from "@/lib/registration/emails";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -91,7 +91,7 @@ export async function updateState(_prev: FormState, formData: FormData): Promise
     const r = getRegistrationByReference(reference);
     const a = r ? amountsFor(r) : null;
     if (r && a && a.paidKobo < a.confirmKobo) {
-      after(() => sendPaymentRequest(r, formatNaira(a.confirmKobo - a.paidKobo)));
+      after(() => sendPaymentRequest(r, a));
       refresh();
       return { ok: "State updated. We’ve emailed the payment details." };
     }
@@ -137,6 +137,7 @@ const reviewSchema = z.object({
   paymentId: z.coerce.number().int().positive(),
   decision: z.enum(["confirm", "reject"]),
   amount: nairaToKobo.optional(),
+  paidOn: z.iso.date().optional(),
   note: z.string().trim().max(500).optional(),
 });
 
@@ -148,11 +149,13 @@ export async function reviewTransfer(_prev: FormState, formData: FormData): Prom
     paymentId: formData.get("paymentId"),
     decision: formData.get("decision"),
     amount: formData.get("amount") || undefined,
+    paidOn: formData.get("paidOn") || undefined,
     note: formData.get("note") || undefined,
   });
-  if (!parsed.success) return { error: "Check the amount and try again.", values: echo(formData) };
+  if (!parsed.success) return { error: "Check the amount and date, then try again.", values: echo(formData) };
   const result = reviewClaim(parsed.data.paymentId, parsed.data.decision, admin.email, {
     amountKobo: parsed.data.amount,
+    paidAt: parsed.data.paidOn ? new Date(`${parsed.data.paidOn}T12:00:00+01:00`) : undefined,
     note: parsed.data.note,
   });
   if (result.ok && parsed.data.decision === "reject") {

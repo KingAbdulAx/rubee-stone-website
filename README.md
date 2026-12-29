@@ -56,7 +56,7 @@ Sign-ins, failed sign-ins, exports, state changes and notes are all recorded in 
 
 The site starts in **interest mode**: people register and the team contacts them. To take payments:
 
-1. Set `RETREAT_PRICE_NGN` (and `RETREAT_DEPOSIT_NGN` if a deposit secures a place).
+1. Check the prices, deposit and payment dates in `src/content/pricing.ts` (rebuild after changing them).
 2. Add the bank details (`BANK_NAME`, `BANK_ACCOUNT_NAME`, `BANK_ACCOUNT_NUMBER`) and/or `PAYSTACK_SECRET_KEY`.
 3. In Paystack, set the webhook URL to `<SITE_URL>/api/paystack/webhook`.
 4. Set `REGISTRATION_MODE=payments` and restart.
@@ -69,6 +69,8 @@ The admin **Payments** page shows a checklist of these settings.
 - The registration page shows the amount, the deadline, a card button (Paystack) and the bank details with the reference to use as the narration.
 - **Card:** Paystack tells the site when a payment succeeds (webhook). The site checks every payment with Paystack before recording it, so a payment can't be faked from the browser. No card details touch this site.
 - **Transfer:** the registrant can say "I've made the transfer"; it appears under *Transfers to check*. An admin confirms it (correcting the amount if needed) or marks it not received. Admins can also record a transfer straight from the bank statement, with or without a reference. Money that can't be tied to a registration yet is kept as *unmatched* until someone matches it.
+- **Early bird:** whoever has paid the early bird price in full by its deadline keeps that price, whether in one payment or several. The date of each payment decides this, so check "Date on the bank statement" when confirming a transfer. The site stops offering the early bird by itself after the deadline.
+- **Instalments:** after the deposit, the balance can be paid by card in any amount from the minimum in `pricing.ts`, or by transfer. Payment deadlines never run past the balance date.
 - When the amount paid reaches the deposit (or the full price), the place is confirmed and the registrant is emailed. If there's no place left for someone who pays (for example from the waiting list), the team is told to decide instead.
 - To move interest registrations into payment, open each one and change its state to *Awaiting payment*: a new deadline is set and the payment details are emailed.
 - Payment reminders: schedule `POST /api/cron/payment-reminders` hourly with the `CRON_SECRET` (set up with the deployment). Each registration gets one reminder `PAYMENT_REMINDER_HOURS` before its deadline.
@@ -78,7 +80,8 @@ The admin **Payments** page shows a checklist of these settings.
 | Path | What it holds |
 |---|---|
 | `src/content/site.ts` | Company text, contact details, navigation |
-| `src/content/retreat.ts` | Retreat text and the switches that show or hide unconfirmed details |
+| `src/content/retreat.ts` | Retreat text, itinerary, FAQs and cancellation policy |
+| `src/content/pricing.ts` | Prices, deposit, early bird and balance dates |
 | `src/app/(company)/` | Company pages (home, privacy) |
 | `src/app/beyond-the-sacred-days/` | Retreat page, registration form and status pages |
 | `src/lib/registration/` | Form rules, saving registrations, places and waitlist, emails |

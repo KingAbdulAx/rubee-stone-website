@@ -90,6 +90,11 @@ body {
   color: transparent;
 }
 
+/* Cormorant defaults to old-style figures, where 1 looks like I; prices and dates read better lined up. */
+.font-serif {
+  font-variant-numeric: lining-nums;
+}
+
 .eyebrow {
   font-family: var(--font-sans);
   font-size: 0.8rem;
