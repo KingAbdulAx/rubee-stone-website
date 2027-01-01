@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isPreviewSite } from "@/lib/preview";
 
 const SESSION_COOKIE = "rsv_admin";
 
@@ -7,6 +8,8 @@ const SESSION_COOKIE = "rsv_admin";
  * Every admin page, action and route still checks the session against the database.
  */
 export function proxy(request: NextRequest) {
+  if (isPreviewSite) return NextResponse.redirect(new URL("/", request.url));
+
   const { pathname } = request.nextUrl;
   const isLogin = pathname === "/admin/login";
   const isExport = pathname === "/admin/export";

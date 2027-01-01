@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+/** Keeps the Vercel preview out of search results. See src/lib/preview.ts. */
+const isPreviewSite = process.env.VERCEL === "1";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -10,6 +13,9 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  headers() {
+    return isPreviewSite ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : [];
   },
   redirects() {
     return [

@@ -12,6 +12,7 @@ import { balanceDueDate, earlyBirdDate } from "@/content/pricing";
 import { CardPayForm, InstalmentForm, TransferClaimForm } from "@/components/register/PaymentForms";
 import { bankDetails, formatNaira, paymentsOpen, paystackSecret } from "@/lib/payments/config";
 import { amountsFor, instalmentFor, payOptions, paymentsFor, pendingClaim } from "@/lib/payments/service";
+import { isPreviewSite } from "@/lib/preview";
 import { expireOverduePayments, getRegistrationByReference, normaliseReference } from "@/lib/registration/service";
 
 export const metadata: Metadata = {
@@ -93,7 +94,7 @@ async function Status({
   const { payment } = await searchParams;
   await connection();
   const reference = normaliseReference(decodeURIComponent(raw));
-  if (!reference) notFound();
+  if (!reference || isPreviewSite) notFound();
   expireOverduePayments();
   const r = getRegistrationByReference(reference);
   if (!r) notFound();

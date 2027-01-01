@@ -75,6 +75,10 @@ The admin **Payments** page shows a checklist of these settings.
 - To move interest registrations into payment, open each one and change its state to *Awaiting payment*: a new deadline is set and the payment details are emailed.
 - Payment reminders: schedule `POST /api/cron/payment-reminders` hourly with the `CRON_SECRET` (set up with the deployment). Each registration gets one reminder `PAYMENT_REMINDER_HOURS` before its deadline.
 
+## Preview on Vercel
+
+The Vercel deployment is for looking at only. Vercel keeps no files, so the database can't run there: the registration form can be tried but saves nothing, `/admin` is closed and search engines are told not to list it (`src/lib/preview.ts`). The live site needs a server with a persistent disk.
+
 ## Where things are
 
 | Path | What it holds |

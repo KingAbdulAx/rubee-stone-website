@@ -9,6 +9,7 @@ import { retreat, whatsappRegisterMessage } from "@/content/retreat";
 import { contact, whatsappLink } from "@/content/site";
 import { earlyBirdIsOpen } from "@/lib/early-bird";
 import { registrationMode } from "@/lib/payments/config";
+import { isPreviewSite } from "@/lib/preview";
 
 export const metadata: Metadata = {
   title: "Reserve your place",
@@ -50,7 +51,16 @@ export default function RegisterPage() {
 /** The mode is a server setting, so it is read when the page is requested. */
 async function Form() {
   await connection();
-  return <RegisterForm mode={registrationMode()} />;
+  return (
+    <>
+      {isPreviewSite && (
+        <p className="mb-6 rounded-2xl border border-accent px-6 py-4 text-center text-ink">
+          Preview only: you can try the form, but nothing you enter is saved. To register now, message us on WhatsApp.
+        </p>
+      )}
+      <RegisterForm mode={registrationMode()} />
+    </>
+  );
 }
 
 async function PriceSummary() {

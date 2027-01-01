@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { headers } from "next/headers";
+import { isPreviewSite } from "@/lib/preview";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { createRegistration } from "@/lib/registration/service";
 import { sendRegistrationReceived, sendTeamNotice } from "@/lib/registration/emails";
@@ -14,6 +15,10 @@ export type SubmitResult =
 export async function submitRegistration(input: unknown, honeypot: string): Promise<SubmitResult> {
   // Bots fill the hidden field; refuse without saving anything.
   if (honeypot) return { ok: false, errors: { form: "Something went wrong. Please try again." } };
+
+  if (isPreviewSite) {
+    return { ok: false, errors: { form: "This is a preview of the website, so nothing was saved. To register now, message us on WhatsApp." } };
+  }
 
   const ip = clientIp(await headers());
   if (!rateLimit(`register:${ip}`, 5, 10 * 60 * 1000)) {
